@@ -111,7 +111,10 @@ export async function resendSignupCode(req, res) {
   pending.lastSentAt = new Date();
   pending.sentCount += 1;
   await pending.save();
-  await deliverCode(pending.name, email, code);
+  const { sent } = await deliverCode(pending.name, email, code);
+  if (!sent && process.env.NODE_ENV === 'production') {
+    return res.status(503).json({ message: 'We could not send the verification email. Please try again later.' });
+  }
   res.json({ resendInSeconds: RESEND_COOLDOWN_MS / 1000, expiresInSeconds: CODE_TTL_MS / 1000 });
 }
 
