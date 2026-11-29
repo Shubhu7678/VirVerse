@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ChevronDown, ChevronRight, CircleHelp, LogOut } from 'lucide-react'
+import { ChevronDown, CircleHelp, LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './AuthLayout'
 import Icon, { icons } from './Icon'
 import Tooltip from './ui/Tooltip'
+import Avatar from './ui/Avatar'
 import ProductTour from './ProductTour'
 import { STUDENT_TOUR, ADMIN_TOUR } from '../data/tourSteps'
 import { getPageTour } from '../data/pageTours'
@@ -72,21 +73,21 @@ const sections = [
   },
 ]
 
-const rowBase = 'flex w-full items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors'
+const rowBase = 'flex w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors'
 
 const itemClass = ({ isActive }) =>
-  `${rowBase} h-9 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
+  `${rowBase} h-8 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
 
 const childClass = ({ isActive }) =>
-  `flex h-8 items-center rounded-control pr-3 pl-3 text-sm transition-colors ${
-    isActive ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+  `-ml-px flex h-7 items-center border-l pr-3 pl-3 text-[13px] transition-colors ${
+    isActive ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-muted hover:border-line-strong hover:text-fg'
   }`
 
 function NavItems({ items, close }) {
   return items.map((item) => (
     <li key={item.to} data-tour={item.tour}>
       <NavLink to={item.to} end={item.end} className={itemClass} onClick={close} onMouseEnter={() => prefetchRoute(item.to)} onFocus={() => prefetchRoute(item.to)}>
-        <Icon d={item.icon} className="size-[18px] shrink-0" />
+        <Icon d={item.icon} className="size-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
       </NavLink>
     </li>
@@ -94,7 +95,7 @@ function NavItems({ items, close }) {
 }
 
 function GroupLabel({ children }) {
-  return <li className="px-3 pt-4 pb-1 text-xs font-medium text-fg-subtle">{children}</li>
+  return <li className="px-2.5 pt-5 pb-1.5 text-xs font-medium text-fg-subtle first:pt-1">{children}</li>
 }
 
 function NavSection({ section, pathname, close }) {
@@ -111,21 +112,21 @@ function NavSection({ section, pathname, close }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setManual({ pathname, open: !open })}
-        className={`${rowBase} h-9 ${active ? 'text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}
+        className={`${rowBase} h-8 ${active ? 'text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}
       >
-        <Icon d={section.icon} className={`size-[18px] shrink-0 ${active ? 'text-fg' : ''}`} />
+        <Icon d={section.icon} className={`size-4 shrink-0 ${active ? 'text-fg' : ''}`} />
         <span className="flex-1 text-left">{section.label}</span>
-        <ChevronDown className={`size-4 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`size-3.5 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       <div id={panelId} className={`grid transition-[grid-template-rows] duration-200 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden" inert={!open}>
-          <ul className="mt-0.5 mb-1 ml-[18px] space-y-0.5 border-l border-line pl-3">
+          <ul className="mt-0.5 mb-1 ml-[18px] border-l border-line pl-2.5">
             {section.children.map((child) => (
               <li key={child.label}>
                 {child.soon ? (
-                  <div className="flex h-8 items-center justify-between rounded-control pr-3 pl-3 text-sm text-fg-subtle" aria-disabled="true">
+                  <div className="-ml-px flex h-7 items-center justify-between border-l border-transparent pr-2 pl-3 text-[13px] text-fg-subtle" aria-disabled="true">
                     {child.label}
-                    <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs">Soon</span>
+                    <span className="rounded-full border border-line px-1.5 py-px text-[11px]">Soon</span>
                   </div>
                 ) : (
                   <NavLink to={child.to} end={child.end} className={childClass} onClick={close} onMouseEnter={() => prefetchRoute(child.to)} onFocus={() => prefetchRoute(child.to)}>
@@ -141,26 +142,19 @@ function NavSection({ section, pathname, close }) {
   )
 }
 
-function Avatar({ initials, className = 'size-9 text-sm' }) {
-  return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-inset font-semibold text-fg-muted ${className}`}>
-      {initials}
-    </span>
-  )
-}
-
 function Sidebar({ user, logout, isAdmin, close }) {
   const { pathname } = useLocation()
   const userName = user?.name?.trim() || 'Learner'
-  const initials = userName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
   return (
-    <nav aria-label="Main" className="flex h-full flex-col bg-surface p-3">
-      <Link to="/dashboard" onClick={close} className="mb-2 rounded-control px-2 py-2">
-        <Logo />
-      </Link>
+    <nav aria-label="Main" className="flex h-full flex-col bg-surface">
+      <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
+        <Link to="/dashboard" onClick={close} className="rounded-md" aria-label="VirVerse dashboard">
+          <Logo />
+        </Link>
+      </div>
 
-      <ul className="flex-1 space-y-0.5 sidebar-scroll -mr-3 overflow-y-auto pr-3 pb-3">
+      <ul className="sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {isAdmin && (
           <>
             <GroupLabel>Admin</GroupLabel>
@@ -169,9 +163,11 @@ function Sidebar({ user, logout, isAdmin, close }) {
           </>
         )}
         <NavItems items={[{ label: 'Dashboard', to: '/dashboard', icon: icons.dashboard, tour: 'dashboard' }]} close={close} />
+        <GroupLabel>Learn</GroupLabel>
         {sections.map((section) => (
           <NavSection key={section.id} section={section} pathname={pathname} close={close} />
         ))}
+        <GroupLabel>Progress</GroupLabel>
         <NavItems
           items={[
             { label: 'Completed', to: '/completed', icon: icons.check },
@@ -182,32 +178,37 @@ function Sidebar({ user, logout, isAdmin, close }) {
         />
       </ul>
 
-      <div className="border-t border-line pt-3">
+      <div className="flex shrink-0 items-center gap-1 border-t border-line p-3">
         <NavLink
           to="/profile"
           data-tour="profile"
           onClick={close}
           aria-label={`Open your profile, signed in as ${userName}`}
-          className={({ isActive }) => `mb-2 flex items-center gap-3 rounded-card border p-2.5 transition-colors ${isActive ? 'border-line-strong bg-inset' : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface'}`}
+          className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1.5 transition-colors ${isActive ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
         >
-          <Avatar initials={initials} />
+          <Avatar name={userName} className="size-8 text-xs" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-fg">{userName}</span>
-            <span className="block truncate text-xs text-fg-muted">{user?.email}</span>
+            <span className="block truncate text-[13px] font-medium text-fg">{userName}</span>
+            <span className="block truncate text-xs text-fg-subtle">{user?.email}</span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
         </NavLink>
-        <button onClick={logout} className={`${rowBase} h-9 text-fg-muted hover:bg-danger-soft hover:text-danger`}>
-          <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-          Sign out
-        </button>
+        <Tooltip label="Sign out">
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Sign out"
+            className="grid size-8 shrink-0 place-items-center rounded-md text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger"
+          >
+            <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
     </nav>
   )
 }
 
 const iconButton =
-  'flex size-9 items-center justify-center rounded-full border border-line bg-transparent text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg'
+  'flex size-8 items-center justify-center rounded-md border border-line bg-transparent text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg'
 
 export default function DashboardLayout() {
   const { user, logout, isAdmin } = useAuth()
@@ -281,7 +282,6 @@ export default function DashboardLayout() {
   const closeMenu = () => setOpen(false)
   const sidebar = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} />
   const userName = user?.name?.trim() || 'Learner'
-  const initials = userName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
   return (
     <div className="dashboard-shell app-glow min-h-screen bg-bg">
@@ -301,14 +301,14 @@ export default function DashboardLayout() {
       <header className="sticky top-0 z-30 border-b border-line bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-8">
           <button onClick={() => setOpen(true)} className={`dashboard-menu-button ${iconButton}`} aria-label="Open menu">
-            <Icon d={icons.menu} className="size-[18px]" />
+            <Icon d={icons.menu} className="size-4" />
           </button>
 
-          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-fg sm:text-base">{pageTitle}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-medium tracking-tight text-fg">{pageTitle}</h1>
 
           <Tooltip label="What is on this page?">
             <button onClick={startPageTour} className={iconButton} aria-label="Explain this page">
-              <CircleHelp className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+              <CircleHelp className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </Tooltip>
           <Tooltip label={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
@@ -318,11 +318,11 @@ export default function DashboardLayout() {
               className={iconButton}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             >
-              <Icon d={theme === 'dark' ? icons.sun : icons.moon} className="size-[18px]" />
+              <Icon d={theme === 'dark' ? icons.sun : icons.moon} className="size-4" />
             </button>
           </Tooltip>
           <Link to="/profile" aria-label={`Open profile for ${userName}`} className="rounded-full">
-            <Avatar initials={initials} />
+            <Avatar name={userName} className="size-8 text-xs" />
           </Link>
         </div>
       </header>

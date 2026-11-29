@@ -105,8 +105,8 @@ export default function QuestionList({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 lg:flex-row">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap gap-2">
+        <div className="relative min-w-0 flex-1 basis-56">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
           <input
             type="search"
@@ -118,21 +118,21 @@ export default function QuestionList({
           />
         </div>
         {showTopic && (
-          <Select label="Filter by topic" value={topic} onChange={onFilter(setTopic)} className="lg:w-48">
+          <Select label="Filter by topic" value={topic} onChange={onFilter(setTopic)} className="w-full sm:w-40">
             <option value="all">All topics</option>
             {Object.entries(topicNames).map(([slug, name]) => (
               <option key={slug} value={slug}>{name}</option>
             ))}
           </Select>
         )}
-        <Select label="Filter by difficulty" value={difficulty} onChange={onFilter(setDifficulty)} className="lg:w-44">
+        <Select label="Filter by difficulty" value={difficulty} onChange={onFilter(setDifficulty)} className="w-full sm:w-40">
           <option value="all">All difficulties</option>
           <option>Easy</option>
           <option>Medium</option>
           <option>Hard</option>
         </Select>
         {!hideStatusFilter && !fixedStatus && (
-          <Select label="Filter by status" value={status} onChange={onFilter(setStatus)} className="lg:w-44">
+          <Select label="Filter by status" value={status} onChange={onFilter(setStatus)} className="w-full sm:w-40">
             <option value="all">All statuses</option>
             <option value="completed">Completed</option>
             <option value="attempted">Attempted</option>
@@ -140,7 +140,7 @@ export default function QuestionList({
           </Select>
         )}
         {!hideSort && (
-          <Select label="Sort questions" value={sort} onChange={onFilter(setSort)} className="lg:w-44">
+          <Select label="Sort questions" value={sort} onChange={onFilter(setSort)} className="w-full sm:w-40">
             <option value="order">Question order</option>
             <option value="order-desc">Reverse order</option>
             <option value="difficulty">Difficulty</option>

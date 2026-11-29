@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { ErrorBlock } from '../components/States'
 import ProgressBar from '../components/ProgressBar'
+import ProgressRing from '../components/ui/ProgressRing'
 import { buttonClasses } from '../components/buttonStyles'
 import { fetchHtmlProgress } from '../api/webDevelopment'
 import { getErrorMessage } from '../api/client'
@@ -123,103 +124,124 @@ function useCourseProgress() {
 const sectionOfTask = (taskId) => SECTIONS.find((section) => section.tasks.some((task) => task.id === taskId))
 const countDone = (tasks, progress) => tasks.filter((task) => progress[task.id]?.completed).length
 
-function ContinueBanner({ nextActivity, completedCount }) {
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+
+function UpNextCard({ nextActivity, completedCount }) {
   if (!nextActivity) {
     return (
-      <div className="rounded-md border border-line bg-surface px-5 py-4">
-        <h2 className="text-sm font-medium text-fg">You finished the HTML course</h2>
-        <p className="mt-0.5 text-[13px] text-fg-subtle">Every lesson and project is done. You can reopen any of them to practise again.</p>
-      </div>
+      <section aria-label="Continue learning" className={`p-5 ${panel}`}>
+        <p className="flex items-center gap-2 text-sm font-medium text-success"><Check className="size-4" aria-hidden="true" /> Course complete</p>
+        <p className="mt-1 text-[13px] text-fg-subtle">Every lesson and project is done. You can reopen any of them to practise again.</p>
+      </section>
     )
   }
   const isProject = nextActivity.category === 'project'
   const eyebrow = isProject ? 'Lessons done. Time to build' : completedCount ? 'Start where you left off' : 'Start here'
+  const Icon = TASK_ICONS[nextActivity.id] ?? Code
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-md border border-line bg-surface px-5 py-4">
-      <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg" aria-hidden="true">
-        <Play className="size-4 fill-current" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-fg-subtle">{eyebrow}</p>
-        <h2 className="truncate text-sm font-medium text-fg">{nextActivity.title}</h2>
+    <section aria-label="Continue learning" className={`p-5 ${panel}`}>
+      <p className="text-xs text-fg-subtle">{eyebrow}</p>
+      <div className="mt-2 flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
+          <Icon className="size-[18px]" strokeWidth={1.75} />
+        </span>
+        <h2 className="min-w-0 text-lg font-semibold tracking-tight text-fg">{nextActivity.title}</h2>
       </div>
-      <Link to={`${TOPICS_PATH}/${nextActivity.id}`} className={buttonClasses({ size: 'md' })}>
+      <p className={`mt-2 flex items-center gap-1.5 text-xs text-fg-subtle ${mono}`}>
+        <Clock className="size-3.5" aria-hidden="true" /> {isProject ? '10–15 min' : '4–5 min'}
+      </p>
+      <Link to={`${TOPICS_PATH}/${nextActivity.id}`} className={buttonClasses({ size: 'lg', fullWidth: true, className: 'mt-5' })}>
         {isProject ? 'Start project' : completedCount ? 'Continue lesson' : 'Start lesson'} <ArrowRight className="size-4" aria-hidden="true" />
       </Link>
-    </div>
+    </section>
   )
 }
 
-// The left list. On wide screens it is a card of every section; on phones it becomes a scrollable row of chips.
-function SectionNav({ activeId, onSelect, progress, known, completedCount }) {
+function ProgressCard({ completedCount, known, progress }) {
+  const percent = Math.round((completedCount / HTML_TASKS.length) * 100)
+  const lessonsDone = HTML_LESSONS.filter((task) => progress[task.id]?.completed).length
+  const projectsDone = HTML_PROJECTS.filter((task) => progress[task.id]?.completed).length
+  return (
+    <section aria-label="Course progress" className={`flex items-center gap-4 p-5 ${panel}`}>
+      <ProgressRing percent={known ? percent : 0} size={56} stroke={4} label="HTML course completion">{known ? `${percent}%` : '–'}</ProgressRing>
+      <div className="min-w-0">
+        <p className={`text-2xl font-semibold tracking-tighter text-fg ${mono}`}>{known ? completedCount : '–'}<span className="ml-1 font-sans text-sm font-normal tracking-normal text-fg-subtle">of {HTML_TASKS.length} done</span></p>
+        <p className={`mt-0.5 text-xs text-fg-subtle ${mono}`}>
+          {known ? `${lessonsDone}/${HTML_LESSONS.length} lessons · ${projectsDone}/${HTML_PROJECTS.length} projects` : `${HTML_LESSONS.length} lessons · ${HTML_PROJECTS.length} projects`}
+        </p>
+      </div>
+    </section>
+  )
+}
+
+// The list of every section, grouped by level. It sits in the side column on wide screens.
+function SectionList({ activeId, onSelect, progress, known }) {
   const levels = [...new Set(SECTIONS.map((section) => section.level))]
   return (
-    <>
-      <nav aria-label="Course content" className="hidden lg:block">
-        <div className="sticky top-4 max-h-[calc(100dvh-6rem)] overflow-y-auto pr-1">
-          <div className="flex items-baseline justify-between px-2.5 pb-2">
-            <h2 className="text-sm font-medium text-fg">Course content</h2>
-            <span className="font-mono text-xs text-fg-subtle tabular-nums">{known ? completedCount : 0} / {HTML_TASKS.length}</span>
+    <nav aria-label="Course content" className="hidden space-y-3 lg:block">
+      <h2 className="text-sm font-medium text-fg">Course content</h2>
+      <div className={`max-h-[26rem] overflow-y-auto p-1.5 ${panel}`}>
+        {levels.map((level) => (
+          <div key={level}>
+            <p className="px-2.5 pt-3 pb-1 text-xs font-medium text-fg-subtle first:pt-1.5">{level}</p>
+            <ul className="space-y-px">
+              {SECTIONS.filter((section) => section.level === level).map((section) => {
+                const active = section.id === activeId
+                const done = countDone(section.tasks, progress)
+                const complete = known && done === section.tasks.length
+                return (
+                  <li key={section.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelect(section.id)}
+                      aria-current={active ? 'true' : undefined}
+                      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
+                    >
+                      <span className={`grid size-6 shrink-0 place-items-center rounded-md font-mono text-xs tabular-nums ${
+                        complete ? 'text-success' : active ? 'border border-line-strong bg-surface text-fg' : 'border border-line text-fg-subtle'
+                      }`}>
+                        {complete ? <Check className="size-4" strokeWidth={2.5} aria-hidden="true" /> : section.number}
+                      </span>
+                      <span className={`min-w-0 flex-1 truncate text-[13px] ${active ? 'font-medium text-fg' : 'text-fg-muted'}`}>{section.title}</span>
+                      <span className="shrink-0 font-mono text-xs text-fg-subtle tabular-nums">{known ? done : 0}/{section.tasks.length}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
-          {levels.map((level) => (
-            <div key={level} className="mt-2 first:mt-0">
-              <p className="px-2.5 pt-3 pb-1 text-xs font-medium text-fg-subtle">{level}</p>
-              <ul className="space-y-px">
-                {SECTIONS.filter((section) => section.level === level).map((section) => {
-                  const active = section.id === activeId
-                  const done = countDone(section.tasks, progress)
-                  return (
-                    <li key={section.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSelect(section.id)}
-                        aria-current={active ? 'true' : undefined}
-                        className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${
-                          active ? 'bg-surface-2' : 'hover:bg-surface-2'
-                        }`}
-                      >
-                        <span className={`grid size-6 shrink-0 place-items-center rounded-md font-mono text-xs tabular-nums ${
-                          known && done === section.tasks.length
-                            ? 'text-success'
-                            : active ? 'border border-line-strong bg-surface text-fg' : 'border border-line text-fg-subtle'
-                        }`}>
-                          {known && done === section.tasks.length ? <Check className="size-4" strokeWidth={2.5} aria-hidden="true" /> : section.number}
-                        </span>
-                        <span className={`min-w-0 flex-1 truncate text-sm ${active ? 'font-medium text-fg' : 'text-fg-muted'}`}>{section.title}</span>
-                        <span className="shrink-0 font-mono text-xs text-fg-subtle tabular-nums">{known ? done : 0}/{section.tasks.length}</span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </nav>
+        ))}
+      </div>
+    </nav>
+  )
+}
 
-      <nav aria-label="Course content" className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
-        <ul className="flex w-max gap-2 pb-1">
-          {SECTIONS.map((section) => {
-            const active = section.id === activeId
-            return (
-              <li key={section.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(section.id)}
-                  aria-current={active ? 'true' : undefined}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors ${
-                    active ? 'border-line-strong bg-surface-2 font-medium text-fg' : 'border-line text-fg-muted hover:bg-surface-2'
-                  }`}
-                >
-                  <span className="text-xs text-fg-subtle tabular-nums">{section.number}</span>
-                  {section.title}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-    </>
+// On phones the section list becomes a scrollable row of chips above the lessons.
+function SectionChips({ activeId, onSelect }) {
+  return (
+    <nav aria-label="Course sections" className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
+      <ul className="flex w-max gap-2 pb-1">
+        {SECTIONS.map((section) => {
+          const active = section.id === activeId
+          return (
+            <li key={section.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(section.id)}
+                aria-current={active ? 'true' : undefined}
+                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors ${
+                  active ? 'border-line-strong bg-surface-2 font-medium text-fg' : 'border-line text-fg-muted hover:bg-surface-2'
+                }`}
+              >
+                <span className="text-xs text-fg-subtle tabular-nums">{section.number}</span>
+                {section.title}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 
@@ -288,34 +310,32 @@ function SectionPanel({ section, progress, known, nextId }) {
 function CourseOverview({ completedCount, progress, loading, error }) {
   const known = !loading && !error
   const nextActivity = HTML_TASKS.find((task) => !progress[task.id]?.completed)
-  const percent = Math.round((completedCount / HTML_TASKS.length) * 100)
   // The learner's own pick wins; otherwise show the section they are working on.
   const [picked, setPicked] = useState(null)
   const currentSection = (known && nextActivity && sectionOfTask(nextActivity.id)) || SECTIONS[0]
   const activeSection = SECTIONS.find((section) => section.id === picked) ?? currentSection
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
-          <p className="mt-1 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
-        </div>
-        <div className="w-full sm:w-52" aria-label={known ? `${completedCount} of ${HTML_TASKS.length} activities complete` : 'Progress loading'}>
-          <div className="flex items-baseline justify-between font-mono text-xs">
-            <span className="text-fg-subtle">{known ? `${completedCount} of ${HTML_TASKS.length} done` : `${HTML_LESSONS.length} lessons · ${HTML_PROJECTS.length} projects`}</span>
-            <span className="font-medium text-fg tabular-nums">{known ? `${percent}%` : '–'}</span>
-          </div>
-          <div className="mt-1.5"><ProgressBar percent={known ? percent : 0} label="HTML course completion" /></div>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
+        <p className="mt-1 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
       </header>
 
       {error && <ErrorBlock message={error} />}
-      {known && <ContinueBanner nextActivity={nextActivity} completedCount={completedCount} />}
 
-      <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-        <SectionNav activeId={activeSection.id} onSelect={setPicked} progress={progress} known={known} completedCount={completedCount} />
-        <SectionPanel section={activeSection} progress={progress} known={known} nextId={nextActivity?.id} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0 space-y-4">
+          <SectionChips activeId={activeSection.id} onSelect={setPicked} />
+          <SectionPanel section={activeSection} progress={progress} known={known} nextId={nextActivity?.id} />
+        </div>
+
+        {/* Side column: the next step first (also first on phones), then progress and the section list. */}
+        <div className="space-y-6 max-lg:order-first">
+          {known && <UpNextCard nextActivity={nextActivity} completedCount={completedCount} />}
+          <ProgressCard completedCount={completedCount} known={known} progress={progress} />
+          <SectionList activeId={activeSection.id} onSelect={setPicked} progress={progress} known={known} />
+        </div>
       </div>
     </div>
   )

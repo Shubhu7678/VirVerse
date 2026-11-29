@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Lock, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, LayoutList, ListChecks, Lock, Search, SquareTerminal } from 'lucide-react'
 import { fetchGuide, fetchGuideLesson } from '../api/guides'
 import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock } from '../components/States'
 import { buttonClasses } from '../components/buttonStyles'
+import ProgressRing from '../components/ui/ProgressRing'
 import { HighlightedCode } from '../components/ide/ConceptSection'
 import '../components/ide/documentation.css'
 
@@ -119,52 +120,96 @@ export function PythonGuideIndex() {
   // The section holding your next lesson starts open; searching opens every match.
   const isOpen = (g) => query.trim() !== '' || (toggled[g.name] ?? g.lessons.some((l) => l.slug === next?.slug))
 
+  const shortcuts = [
+    { label: 'Python topics', hint: 'Follow the learning roadmap', to: '/python', icon: LayoutList },
+    { label: 'Practice problems', hint: 'Every question in one list', to: '/python/practice', icon: ListChecks },
+    { label: 'Python playground', hint: 'Try code without a question', to: '/python/playground', icon: SquareTerminal },
+  ]
+
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <header className="space-y-5">
-        <div>
-          <p className={sectionLabel}>Python · Beginner guide</p>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">Learn Python from zero</h2>
-          <p className="mt-1 text-sm text-fg-muted">{lessons.length} short lessons for people who have never written code. Read a lesson, check yourself, then solve the question that goes with it.</p>
-        </div>
-        <div className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center ${panel}`}>
-          <div className="min-w-0 flex-1">
-            <div className={`mb-2 flex items-baseline justify-between text-xs ${mono}`}>
-              <span className="text-fg-subtle">{solved} of {open.length} available lessons practised</span>
-              <span className="font-medium text-fg">{percent}%</span>
-            </div>
-            <Progress percent={percent} label="Guide progress" />
-          </div>
-          {next && (
-            <Link to={lessonPath(next.slug)} className={buttonClasses({ className: 'shrink-0' })}>
-              {solved === 0 ? 'Start lesson 1' : solved === open.length ? 'Review lesson 1' : `Continue: lesson ${next.n}`} <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-        {lockedCount > 0 && (
-          <p className="flex items-start gap-2 rounded-md border border-line bg-surface-2 p-3 text-[13px] text-fg-muted">
-            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span><strong className="font-medium text-fg">{open.length} lessons are open.</strong> The other {lockedCount} unlock together with the Python questions. Ask your admin to unlock Python.</span>
-          </p>
-        )}
-        <label className="relative block">
-          <span className="sr-only">Search lessons</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search lessons, for example “remainder”"
-            className="h-9 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
-          />
-        </label>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="max-w-2xl">
+        <p className={sectionLabel}>Python · Beginner guide</p>
+        <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">Learn Python from zero</h2>
+        <p className="mt-1 text-sm text-fg-muted">{lessons.length} short lessons for people who have never written code. Read a lesson, check yourself, then solve the question that goes with it.</p>
       </header>
 
-      {groups.length === 0 && <p className="text-sm text-fg-muted">No lessons match “{query}”.</p>}
-      <div className="space-y-3">
-        {groups.map((group) => (
-          <Section key={group.name} group={group} open={isOpen(group)} onToggle={() => setToggled((t) => ({ ...t, [group.name]: !isOpen(group) }))} />
-        ))}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0 space-y-4">
+          <label className="relative block">
+            <span className="sr-only">Search lessons</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search lessons, for example “remainder”"
+              className="h-9 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
+            />
+          </label>
+
+          {groups.length === 0 && <p className="text-sm text-fg-muted">No lessons match “{query}”.</p>}
+          <div className="space-y-3">
+            {groups.map((group) => (
+              <Section key={group.name} group={group} open={isOpen(group)} onToggle={() => setToggled((t) => ({ ...t, [group.name]: !isOpen(group) }))} />
+            ))}
+          </div>
+        </div>
+
+        {/* Side column: the next lesson first (also first on phones), then progress and shortcuts. */}
+        <div className="space-y-6 max-lg:order-first">
+          <section aria-label="Continue learning" className={`p-5 ${panel}`}>
+            {next ? (
+              <>
+                <p className="text-xs text-fg-subtle">{solved === 0 ? 'Start here' : solved === open.length ? 'All practised. Review a lesson' : 'Up next'}</p>
+                <h3 className="mt-2 text-lg font-semibold tracking-tight text-fg">{next.title}</h3>
+                <p className={`mt-2 text-[13px] text-fg-muted`}>
+                  <span className={mono}>Lesson {next.n}</span> · {next.section} · <span className={mono}>{next.minutes} min</span>
+                </p>
+                <Link to={lessonPath(next.slug)} className={buttonClasses({ size: 'lg', fullWidth: true, className: 'mt-5' })}>
+                  {solved === 0 ? 'Start' : 'Continue'} lesson <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-fg-muted">No lessons are open yet.</p>
+            )}
+          </section>
+
+          <section aria-label="Guide progress" className={`flex items-center gap-4 p-5 ${panel}`}>
+            <ProgressRing percent={percent} size={56} stroke={4} label="Guide progress">{percent}%</ProgressRing>
+            <div className="min-w-0">
+              <p className={`text-2xl font-semibold tracking-tighter text-fg ${mono}`}>{solved}<span className="ml-1 font-sans text-sm font-normal tracking-normal text-fg-subtle">of {open.length} practised</span></p>
+              <p className={`mt-0.5 text-xs text-fg-subtle ${mono}`}>{open.length - solved} left</p>
+            </div>
+          </section>
+
+          {lockedCount > 0 && (
+            <p className="flex items-start gap-2 rounded-md border border-line bg-surface-2 p-3 text-[13px] text-fg-muted">
+              <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span><strong className="font-medium text-fg">{open.length} lessons are open.</strong> The other {lockedCount} unlock together with the Python questions. Ask your admin to unlock Python.</span>
+            </p>
+          )}
+
+          <section aria-label="Shortcuts" className="space-y-3">
+            <h2 className="text-sm font-medium text-fg">Shortcuts</h2>
+            <ul className={`divide-y divide-line overflow-hidden ${panel}`}>
+              {shortcuts.map(({ label, hint, to, icon: ShortcutIcon }) => (
+                <li key={to}>
+                  <Link to={to} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted group-hover:text-fg">
+                      <ShortcutIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium text-fg">{label}</span>
+                      <span className="block truncate text-xs text-fg-subtle">{hint}</span>
+                    </span>
+                    <ArrowRight className="size-3.5 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   )
@@ -252,6 +297,22 @@ function QuickCheck({ check }) {
   )
 }
 
+// A one-line progress summary above the table of contents.
+function GuideProgress({ lessons }) {
+  const open = lessons.filter((l) => !l.locked)
+  const solved = open.filter((l) => l.solved).length
+  const percent = open.length ? Math.round((solved / open.length) * 100) : 0
+  return (
+    <div className="mb-4 px-2">
+      <div className={`mb-1.5 flex items-baseline justify-between text-xs ${mono}`}>
+        <span className="text-fg-subtle">{solved} of {open.length} practised</span>
+        <span className="font-medium text-fg">{percent}%</span>
+      </div>
+      <Progress percent={percent} label="Guide progress" />
+    </div>
+  )
+}
+
 // Table of contents: titles only. The current section is open, the rest are collapsed.
 function Contents({ lessons, current }) {
   const currentSection = lessons.find((l) => l.slug === current)?.section
@@ -326,6 +387,7 @@ export function PythonGuideLesson() {
           <Link to="/python/guide" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-fg-muted transition-colors hover:text-fg">
             <ArrowLeft className="size-4" aria-hidden="true" /> All lessons
           </Link>
+          {list.data && <GuideProgress lessons={list.data.lessons} />}
           {list.data && <Contents lessons={list.data.lessons} current={slug} />}
         </div>
       </aside>
