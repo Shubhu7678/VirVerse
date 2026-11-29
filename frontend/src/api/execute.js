@@ -13,5 +13,9 @@ export const submitSolution = ({ taskSlug, code, assignmentId }) =>
 export const fetchSubmissions = (limit) =>
   api.get('/submissions', limit ? { params: { limit } } : undefined).then((r) => r.data.submissions)
 
+// One page of submissions, newest first: { submissions, page, limit, total }.
+export const fetchSubmissionPage = ({ page = 1, limit = 15 } = {}) =>
+  api.get('/submissions', { params: { page, limit } }).then((r) => r.data)
+
 export const fetchSubmissionActivity = () => api.get('/submissions/activity').then((r) => r.data)
 

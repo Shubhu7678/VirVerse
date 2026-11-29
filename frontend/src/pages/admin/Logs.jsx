@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { fetchLogs } from '../../api/admin'
 import useAsync from '../../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../../components/States'
@@ -17,7 +18,12 @@ const FILTERS = [
   { value: 'student.deleted', label: 'Deleted' },
 ]
 const TYPE_LABEL = { 'student.signup': 'Sign-up', 'student.login': 'Sign-in', 'access.updated': 'Access', 'question.completed': 'Solved', 'password.reset': 'Password', 'student.updated': 'Edit', 'student.disabled': 'Disabled', 'student.enabled': 'Enabled', 'student.deleted': 'Deleted' }
-const TYPE_TONE = { 'student.signup': 'bg-surface-2 text-fg-muted', 'student.login': 'bg-surface-2 text-fg-muted', 'access.updated': 'bg-warn-soft text-warn', 'question.completed': 'bg-success-soft text-success', 'password.reset': 'bg-surface-2 text-fg-muted', 'student.updated': 'bg-surface-2 text-fg-muted', 'student.disabled': 'bg-danger-soft text-danger', 'student.enabled': 'bg-success-soft text-success', 'student.deleted': 'bg-danger-soft text-danger' }
+// Dot colour per event type; anything not listed is neutral.
+const TYPE_DOT = { 'access.updated': 'bg-warn', 'question.completed': 'bg-success', 'student.enabled': 'bg-success', 'student.disabled': 'bg-danger', 'student.deleted': 'bg-danger' }
+
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
 function when(value) {
   const d = new Date(value)
@@ -32,49 +38,55 @@ export default function AdminLogs() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-fg">Activity log</h2>
-          <p className="mt-1 text-fg-muted">Sign-ups, sign-ins, solved questions and access changes, newest first.</p>
-        </div>
-        <div className="flex flex-wrap gap-1 self-start rounded-control border border-line p-0.5" role="group" aria-label="Filter log type">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={type === f.value}
-              onClick={() => { setType(f.value); setPage(1) }}
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${type === f.value ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:text-fg'}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+      <header>
+        <h2 className="text-2xl font-semibold tracking-tighter text-fg">Activity log</h2>
+        <p className="mt-1 text-sm text-fg-muted">Sign-ups, sign-ins, solved questions and access changes, newest first.</p>
       </header>
+
+      <div role="group" aria-label="Filter log type" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            aria-pressed={type === f.value}
+            onClick={() => { setType(f.value); setPage(1) }}
+            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-[13px] transition-colors ${type === f.value ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-muted hover:text-fg'}`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
 
       {loading && <LoadingBlock label="Loading activity…" />}
       {error && <ErrorBlock message={error} />}
       {data && data.logs.length === 0 && <EmptyState title="Nothing logged yet" text="Sign-ups, sign-ins, solved questions and access changes will appear here." />}
       {data && data.logs.length > 0 && (
         <>
-          <ol className="overflow-hidden rounded-card border border-line bg-surface">
+          <ol className={`overflow-hidden divide-y divide-line ${panel}`}>
             {data.logs.map((log) => (
-              <li key={log.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3.5 last:border-b-0">
-                <span className={`w-20 shrink-0 rounded-full px-2.5 py-0.5 text-center text-xs font-medium ${TYPE_TONE[log.type] || 'bg-surface-2 text-fg-muted'}`}>{TYPE_LABEL[log.type] || log.type}</span>
+              <li key={log.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
+                <span className="inline-flex w-24 shrink-0 items-center gap-2 text-xs font-medium text-fg-muted">
+                  <span className={`size-1.5 rounded-full ${TYPE_DOT[log.type] || 'bg-line-strong'}`} aria-hidden="true" />
+                  {TYPE_LABEL[log.type] || log.type}
+                </span>
                 <p className="min-w-0 flex-1 basis-64 text-sm text-fg">
-                  {log.target ? <Link to={`/admin/students/${log.target}`} className="hover:text-accent-text hover:underline">{log.message}</Link> : log.message}
+                  {log.target ? <Link to={`/admin/students/${log.target}`} className="underline-offset-2 hover:underline">{log.message}</Link> : log.message}
                 </p>
-                <time dateTime={log.createdAt} className="shrink-0 text-xs tabular-nums text-fg-subtle">{when(log.createdAt)}</time>
+                <time dateTime={log.createdAt} className={`shrink-0 text-xs text-fg-subtle ${mono}`}>{when(log.createdAt)}</time>
               </li>
             ))}
           </ol>
-          <div className="flex items-center justify-between text-sm text-fg-muted">
-            <span className="tabular-nums">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total}</span>
-            <div className="flex items-center gap-3">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="hover:text-fg disabled:opacity-40">← Newer</button>
-              <span className="tabular-nums">Page {page} of {pages}</span>
-              <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)} className="hover:text-fg disabled:opacity-40">Older →</button>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className={`text-xs text-fg-subtle ${mono}`}>{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total}</span>
+            <nav aria-label="Log pages" className="flex items-center gap-2">
+              <button type="button" className={pagerButton} disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                <ChevronLeft className="-ml-1 size-3.5" aria-hidden="true" /> Newer
+              </button>
+              <span className={`min-w-16 text-center text-xs text-fg-subtle ${mono}`}>{page} / {pages}</span>
+              <button type="button" className={pagerButton} disabled={page >= pages} onClick={() => setPage(page + 1)}>
+                Older <ChevronRight className="-mr-1 size-3.5" aria-hidden="true" />
+              </button>
+            </nav>
           </div>
         </>
       )}

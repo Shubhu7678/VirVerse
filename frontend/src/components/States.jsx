@@ -1,7 +1,7 @@
 export function LoadingBlock({ label = 'Loading…' }) {
   return (
     <div role="status" aria-label={label} className="mx-auto max-w-5xl space-y-6 py-2">
-      <div className="skeleton h-28 w-full !rounded-[1.25rem]" />
+      <div className="skeleton h-28 w-full" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-24" style={{ animationDelay: `${i * 120}ms` }} />)}
       </div>
@@ -32,7 +32,7 @@ export function EditorSkeleton({ label = 'Opening editor…' }) {
 
 export function ErrorBlock({ message }) {
   return (
-    <div role="alert" className="rounded-control border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+    <div role="alert" className="rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-[13px] text-danger">
       {message}
     </div>
   )
@@ -40,9 +40,9 @@ export function ErrorBlock({ message }) {
 
 export function EmptyState({ title, text, children }) {
   return (
-    <div className="rounded-card border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
-      <p className="font-semibold text-fg">{title}</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-fg-muted">{text}</p>
+    <div className="rounded-md border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
+      <p className="text-sm font-medium text-fg">{title}</p>
+      <p className="mx-auto mt-1 max-w-sm text-[13px] text-fg-subtle">{text}</p>
       {children && <div className="mt-4">{children}</div>}
     </div>
   )

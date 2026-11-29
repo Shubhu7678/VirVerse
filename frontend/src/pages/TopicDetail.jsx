@@ -66,7 +66,7 @@ export default function TopicDetail({ language = 'c' }) {
   if (!topic) {
     return (
       <EmptyState title="Topic not found" text="This topic does not exist.">
-        <Link to={prefix || '/tasks'} className="text-sm font-medium text-accent-text hover:underline">
+        <Link to={prefix || '/tasks'} className="text-[13px] font-medium text-fg underline-offset-2 hover:underline">
           Back to topics
         </Link>
       </EmptyState>
@@ -108,7 +108,7 @@ export default function TopicDetail({ language = 'c' }) {
       <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-2xl">
           <p className="text-sm text-fg-subtle">{languageName} · {difficultyLabel} · {total} questions · about {minutes} min</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{topic.name}</h2>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tighter text-fg">{topic.name}</h2>
           <p className="mt-1 text-fg-muted">{topic.description}</p>
         </div>
         <div className="w-full shrink-0 lg:w-72">
@@ -142,7 +142,7 @@ export default function TopicDetail({ language = 'c' }) {
 
       {activeTab === 'learn' && (
         <section aria-labelledby="topic-learn-heading" className="max-w-3xl">
-          <h3 id="topic-learn-heading" className="text-lg font-semibold text-fg">Concepts for {topic.name}</h3>
+          <h3 id="topic-learn-heading" className="text-base font-semibold tracking-tight text-fg">Concepts for {topic.name}</h3>
           <p className="mt-1 mb-4 text-sm text-fg-muted">
             Short, reusable lessons connected to the questions in this topic. Examples teach the building blocks without revealing complete answers.
           </p>
@@ -171,7 +171,7 @@ export default function TopicDetail({ language = 'c' }) {
             <Fact label="Estimated time" value={`~${minutes} min`} hint="Take breaks whenever you need" />
           </div>
           <div>
-            <h3 className="mb-3 text-lg font-semibold text-fg">Start with these questions</h3>
+            <h3 className="mb-3 text-base font-semibold tracking-tight text-fg">Start with these questions</h3>
             <Card padded={false} as="ol" className="divide-y divide-line overflow-hidden">
               {tasks.slice(0, 5).map((task) => (
                 <li key={task.id}>

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { fetchAdminStats, fetchStudents } from '../../api/admin'
 import useAsync from '../../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../../components/States'
-import Icon, { icons } from '../../components/Icon'
+import Avatar from '../../components/ui/Avatar'
 import { isOnline, timeAgo } from '../../utils/timeAgo'
 
 export const LANGUAGE_LABELS = { c: 'C', javascript: 'JavaScript', python: 'Python' }
@@ -15,13 +15,19 @@ const FILTERS = [
 ]
 const PAGE_SIZE = 15
 
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+const control = 'h-8 appearance-none rounded-md border border-line bg-surface pr-8 pl-3 text-[13px] text-fg outline-none transition-colors hover:border-line-strong focus-visible:border-fg'
+const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
+
 export function LanguageChips({ unlocked }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {Object.entries(LANGUAGE_LABELS).map(([key, label]) => {
         const on = unlocked.includes(key)
         return (
-          <span key={key} className={`rounded-full border px-2 py-0.5 text-xs ${on ? 'border-success text-success' : 'border-line text-fg-subtle'}`}>
+          <span key={key} className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-xs ${on ? 'border-line-strong text-fg' : 'border-line text-fg-subtle'}`}>
+            <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
             {label}
           </span>
         )
@@ -30,17 +36,26 @@ export function LanguageChips({ unlocked }) {
   )
 }
 
+function Select({ label, value, onChange, children }) {
+  return (
+    <div className="relative">
+      <select aria-label={label} value={value} onChange={onChange} className={control}>{children}</select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+    </div>
+  )
+}
+
 function Summary({ label, value, hint, to }) {
   const body = (
     <>
-      <p className="text-sm text-fg-subtle">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-fg-subtle">{hint}</p>}
+      <p className="text-xs text-fg-subtle">{label}</p>
+      <p className={`mt-1.5 text-2xl font-semibold tracking-tighter text-fg ${mono}`}>{value}</p>
+      <p className="mt-0.5 min-h-4 text-xs text-fg-subtle">{hint}</p>
     </>
   )
-  const cls = 'rounded-card border border-line bg-surface p-4'
+  const cls = 'bg-surface px-5 py-4'
   return to
-    ? <Link to={to} className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}>{body}</Link>
+    ? <Link to={to} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</Link>
     : <div className={cls}>{body}</div>
 }
 
@@ -67,12 +82,12 @@ export default function AdminStudents() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-fg">Students</h2>
-        <p className="mt-1 text-fg-muted">Every learner can open the first 10 questions of each language. Unlock a language here to give a student the rest.</p>
+        <h2 className="text-2xl font-semibold tracking-tighter text-fg">Students</h2>
+        <p className="mt-1 text-sm text-fg-muted">Every learner can open the first 10 questions of each language. Unlock a language here to give a student the rest.</p>
       </header>
 
       {stats.data && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={`grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4 ${panel}`}>
           <Summary label="Students" value={stats.data.students} />
           <Summary label="With extra access" value={stats.data.unlocked} />
           <Summary label="Free only" value={stats.data.locked} />
@@ -80,8 +95,8 @@ export default function AdminStudents() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={submit} className="relative flex-1 sm:max-w-sm" role="search">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <form onSubmit={submit} className="relative flex-1 lg:max-w-sm" role="search">
           <label className="sr-only" htmlFor="student-search">Search students</label>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
           <input
@@ -90,38 +105,32 @@ export default function AdminStudents() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email"
-            className="h-10 w-full rounded-control border border-line-strong bg-surface pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle"
+            className="h-8 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
           />
         </form>
-        <div className="flex items-center gap-3">
-        <label className="flex items-center gap-2 text-sm text-fg-muted">
-          Sort
-          <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1) }} className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm text-fg">
-            <option value="active">Last active</option>
-            <option value="new">Newest</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-fg-muted">
-          Status
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm text-fg">
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="disabled">Disabled</option>
-          </select>
-        </label>
-        <div className="flex gap-1 rounded-control border border-line p-0.5" role="group" aria-label="Filter by access">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={access === f.value}
-              onClick={() => { setAccess(f.value); setPage(1) }}
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${access === f.value ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:text-fg'}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select label="Sort" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1) }}>
+            <option value="active">Sort: Last active</option>
+            <option value="new">Sort: Newest</option>
+          </Select>
+          <Select label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+            <option value="">Status: All</option>
+            <option value="active">Status: Active</option>
+            <option value="disabled">Status: Disabled</option>
+          </Select>
+          <div className="flex h-8 items-center rounded-md border border-line p-0.5" role="group" aria-label="Filter by access">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={access === f.value}
+                onClick={() => { setAccess(f.value); setPage(1) }}
+                className={`h-full rounded px-2.5 text-[13px] transition-colors ${access === f.value ? 'bg-fg font-medium text-bg' : 'text-fg-muted hover:text-fg'}`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -132,35 +141,48 @@ export default function AdminStudents() {
       )}
       {data && data.students.length > 0 && (
         <>
-          <ul className="overflow-hidden rounded-card border border-line bg-surface">
+          <ul className={`overflow-hidden divide-y divide-line ${panel}`}>
             {data.students.map((s) => {
               const solved = s.solved.c + s.solved.javascript + s.solved.python
+              const online = isOnline(s.lastActiveAt)
               return (
                 <li key={s.id}>
-                  <Link to={`/admin/students/${s.id}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-3.5 transition-colors last:border-b-0 hover:bg-surface-2">
-                    <div className="min-w-0 flex-1 basis-56">
-                      <p className="flex items-center gap-2 truncate font-medium text-fg">{s.name}{s.disabled && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">Disabled</span>}</p>
-                      <p className="truncate text-sm text-fg-muted">{s.email}</p>
+                  <Link to={`/admin/students/${s.id}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
+                    <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+                      <span className="relative">
+                        <Avatar name={s.name} className="size-9 text-xs" />
+                        <span className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-surface group-hover:border-surface-2 ${online ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-2 truncate text-sm font-medium text-fg">
+                          {s.name}
+                          {s.disabled && <span className="rounded-full border border-danger/40 bg-danger-soft px-1.5 py-px text-[11px] font-medium text-danger">Disabled</span>}
+                        </p>
+                        <p className="truncate text-xs text-fg-subtle">{s.email}</p>
+                      </div>
                     </div>
                     <LanguageChips unlocked={s.unlockedLanguages} />
-                    <p className="w-24 text-sm tabular-nums text-fg-muted">{solved} solved</p>
-                    <p className="flex w-28 items-center gap-1.5 text-sm text-fg-muted" title={s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString() : 'Has not been active yet'}>
-                      <span className={`size-2 shrink-0 rounded-full ${isOnline(s.lastActiveAt) ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
-                      {isOnline(s.lastActiveAt) ? 'Online' : timeAgo(s.lastActiveAt)}
+                    <p className={`w-20 text-right text-[13px] text-fg-muted ${mono}`}>{solved} <span className="font-sans text-xs text-fg-subtle">solved</span></p>
+                    <p className="w-24 text-right text-xs text-fg-subtle" title={s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString() : 'Has not been active yet'}>
+                      {online ? 'Online' : timeAgo(s.lastActiveAt)}
                     </p>
-                    <Icon d={icons.arrow} className="size-4 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRight className="size-4 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
                   </Link>
                 </li>
               )
             })}
           </ul>
-          <div className="flex items-center justify-between text-sm text-fg-muted">
-            <span className="tabular-nums">{data.total} student{data.total === 1 ? '' : 's'}</span>
-            <div className="flex items-center gap-3">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="hover:text-fg disabled:opacity-40">← Previous</button>
-              <span className="tabular-nums">Page {page} of {pages}</span>
-              <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)} className="hover:text-fg disabled:opacity-40">Next →</button>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className={`text-xs text-fg-subtle ${mono}`}>{data.total} student{data.total === 1 ? '' : 's'}</span>
+            <nav aria-label="Student pages" className="flex items-center gap-2">
+              <button type="button" className={pagerButton} disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                <ChevronLeft className="-ml-1 size-3.5" aria-hidden="true" /> Previous
+              </button>
+              <span className={`min-w-16 text-center text-xs text-fg-subtle ${mono}`}>{page} / {pages}</span>
+              <button type="button" className={pagerButton} disabled={page >= pages} onClick={() => setPage(page + 1)}>
+                Next <ChevronRight className="-mr-1 size-3.5" aria-hidden="true" />
+              </button>
+            </nav>
           </div>
         </>
       )}

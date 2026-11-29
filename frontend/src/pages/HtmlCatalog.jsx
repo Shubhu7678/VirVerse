@@ -126,22 +126,22 @@ const countDone = (tasks, progress) => tasks.filter((task) => progress[task.id]?
 function ContinueBanner({ nextActivity, completedCount }) {
   if (!nextActivity) {
     return (
-      <div className="rounded-xl bg-surface-2/70 px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold text-fg">You finished the HTML course</h2>
-        <p className="text-sm text-fg-muted">Every lesson and project is done. You can reopen any of them to practise again.</p>
+      <div className="rounded-md border border-line bg-surface px-5 py-4">
+        <h2 className="text-sm font-medium text-fg">You finished the HTML course</h2>
+        <p className="mt-0.5 text-[13px] text-fg-subtle">Every lesson and project is done. You can reopen any of them to practise again.</p>
       </div>
     )
   }
   const isProject = nextActivity.category === 'project'
   const eyebrow = isProject ? 'Lessons done. Time to build' : completedCount ? 'Start where you left off' : 'Start here'
   return (
-    <div className="flex items-center gap-4 rounded-xl bg-surface-2/70 px-5 py-3.5">
-      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface text-fg" aria-hidden="true">
+    <div className="flex flex-wrap items-center gap-4 rounded-md border border-line bg-surface px-5 py-4">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg" aria-hidden="true">
         <Play className="size-4 fill-current" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-fg-subtle">{eyebrow}</p>
-        <h2 className="truncate text-[15px] font-semibold text-fg">{nextActivity.title}</h2>
+        <h2 className="truncate text-sm font-medium text-fg">{nextActivity.title}</h2>
       </div>
       <Link to={`${TOPICS_PATH}/${nextActivity.id}`} className={buttonClasses({ size: 'md' })}>
         {isProject ? 'Start project' : completedCount ? 'Continue lesson' : 'Start lesson'} <ArrowRight className="size-4" aria-hidden="true" />
@@ -158,8 +158,8 @@ function SectionNav({ activeId, onSelect, progress, known, completedCount }) {
       <nav aria-label="Course content" className="hidden lg:block">
         <div className="sticky top-4 max-h-[calc(100dvh-6rem)] overflow-y-auto pr-1">
           <div className="flex items-baseline justify-between px-2.5 pb-2">
-            <h2 className="text-sm font-semibold text-fg">Course content</h2>
-            <span className="text-xs text-fg-subtle tabular-nums">{known ? completedCount : 0} / {HTML_TASKS.length}</span>
+            <h2 className="text-sm font-medium text-fg">Course content</h2>
+            <span className="font-mono text-xs text-fg-subtle tabular-nums">{known ? completedCount : 0} / {HTML_TASKS.length}</span>
           </div>
           {levels.map((level) => (
             <div key={level} className="mt-2 first:mt-0">
@@ -174,19 +174,19 @@ function SectionNav({ activeId, onSelect, progress, known, completedCount }) {
                         type="button"
                         onClick={() => onSelect(section.id)}
                         aria-current={active ? 'true' : undefined}
-                        className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                          active ? 'bg-surface-2' : 'hover:bg-surface-2/60'
+                        className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${
+                          active ? 'bg-surface-2' : 'hover:bg-surface-2'
                         }`}
                       >
-                        <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-medium tabular-nums ${
+                        <span className={`grid size-6 shrink-0 place-items-center rounded-md font-mono text-xs tabular-nums ${
                           known && done === section.tasks.length
                             ? 'text-success'
-                            : active ? 'bg-inset text-fg' : 'bg-surface-2 text-fg-muted'
+                            : active ? 'border border-line-strong bg-surface text-fg' : 'border border-line text-fg-subtle'
                         }`}>
                           {known && done === section.tasks.length ? <Check className="size-4" strokeWidth={2.5} aria-hidden="true" /> : section.number}
                         </span>
                         <span className={`min-w-0 flex-1 truncate text-sm ${active ? 'font-medium text-fg' : 'text-fg-muted'}`}>{section.title}</span>
-                        <span className="shrink-0 text-xs text-fg-subtle tabular-nums">{known ? done : 0}/{section.tasks.length}</span>
+                        <span className="shrink-0 font-mono text-xs text-fg-subtle tabular-nums">{known ? done : 0}/{section.tasks.length}</span>
                       </button>
                     </li>
                   )
@@ -232,16 +232,16 @@ function LessonRow({ task, done, isNext }) {
         to={`${TOPICS_PATH}/${task.id}`}
         data-task-id={task.id}
         aria-label={`${task.title}${done ? ', completed' : isNext ? ', up next' : ''}`}
-        className={`group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-2/60 ${isNext ? 'bg-surface-2/60' : ''}`}
+        className={`group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5 ${isNext ? 'bg-surface-2' : ''}`}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-fg-muted" aria-hidden="true">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
           <Icon className="size-[18px]" strokeWidth={1.75} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-fg">{task.title}</span>
-          <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-fg-muted">{task.objectives.slice(0, 2).join('. ')}.</span>
+          <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-fg-subtle">{task.objectives.slice(0, 2).join('. ')}.</span>
         </span>
-        <span className="hidden shrink-0 items-center gap-1.5 text-xs text-fg-subtle tabular-nums sm:inline-flex">
+        <span className="hidden shrink-0 items-center gap-1.5 font-mono text-xs text-fg-subtle tabular-nums sm:inline-flex">
           <Clock className="size-3.5" aria-hidden="true" /> {isProject ? '10–15 min' : '4–5 min'}
         </span>
         <span className={`grid size-8 shrink-0 place-items-center rounded-full transition-colors ${
@@ -249,7 +249,7 @@ function LessonRow({ task, done, isNext }) {
             ? 'text-success'
             : isNext
               ? 'bg-cta text-cta-fg'
-              : 'border border-line-strong text-fg-muted group-hover:bg-cta group-hover:text-cta-fg'
+              : 'border border-line text-fg-muted group-hover:border-cta group-hover:bg-cta group-hover:text-cta-fg'
         }`} aria-hidden="true">
           {done ? <Check className="size-[18px]" strokeWidth={2.5} /> : <Play className="size-3.5 fill-current" />}
         </span>
@@ -262,17 +262,17 @@ function SectionPanel({ section, progress, known, nextId }) {
   const done = countDone(section.tasks, progress)
   const percent = section.tasks.length ? Math.round((done / section.tasks.length) * 100) : 0
   return (
-    <section aria-labelledby="section-title" className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-fg tabular-nums" aria-hidden="true">
+    <section aria-labelledby="section-title" className="overflow-hidden rounded-md border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 font-mono text-[13px] font-medium text-fg tabular-nums" aria-hidden="true">
           {section.number}
         </span>
         <div className="min-w-0 flex-1 basis-56">
-          <h2 id="section-title" className="text-base font-semibold tracking-tight text-fg">{section.title}</h2>
-          <p className="text-[13px] text-fg-muted">{section.description}</p>
+          <h2 id="section-title" className="text-sm font-medium text-fg">{section.title}</h2>
+          <p className="text-[13px] text-fg-subtle">{section.description}</p>
         </div>
         <div className="w-full sm:w-40">
-          <p className="text-xs text-fg-subtle tabular-nums sm:text-right">{known ? done : 0} / {section.tasks.length} completed</p>
+          <p className="font-mono text-xs text-fg-subtle tabular-nums sm:text-right">{known ? done : 0} / {section.tasks.length} completed</p>
           <div className="mt-1.5"><ProgressBar percent={known ? percent : 0} label={`${section.title} progress`} /></div>
         </div>
       </div>
@@ -298,12 +298,12 @@ function CourseOverview({ completedCount, progress, loading, error }) {
     <div className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-fg">HTML basics</h1>
-          <p className="mt-0.5 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
+          <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
+          <p className="mt-1 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
         </div>
         <div className="w-full sm:w-52" aria-label={known ? `${completedCount} of ${HTML_TASKS.length} activities complete` : 'Progress loading'}>
-          <div className="flex items-baseline justify-between text-[13px]">
-            <span className="text-fg-muted">{known ? `${completedCount} of ${HTML_TASKS.length} done` : `${HTML_LESSONS.length} lessons · ${HTML_PROJECTS.length} projects`}</span>
+          <div className="flex items-baseline justify-between font-mono text-xs">
+            <span className="text-fg-subtle">{known ? `${completedCount} of ${HTML_TASKS.length} done` : `${HTML_LESSONS.length} lessons · ${HTML_PROJECTS.length} projects`}</span>
             <span className="font-medium text-fg tabular-nums">{known ? `${percent}%` : '–'}</span>
           </div>
           <div className="mt-1.5"><ProgressBar percent={known ? percent : 0} label="HTML course completion" /></div>

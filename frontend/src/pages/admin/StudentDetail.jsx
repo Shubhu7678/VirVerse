@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Avatar from '../../components/ui/Avatar'
 import { Link, useParams } from 'react-router-dom'
 import { fetchStudent, setStudentAccess } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
@@ -12,12 +13,13 @@ import { LANGUAGE_LABELS } from './Students'
 import AccountCard from './AccountCard'
 import { isOnline, timeAgo } from '../../utils/timeAgo'
 
-const verdictTone = {
-  Accepted: 'bg-success-soft text-success',
-  'Wrong Answer': 'bg-danger-soft text-danger',
-  'Compilation Error': 'bg-warn-soft text-warn',
-  'Runtime Error': 'bg-danger-soft text-danger',
-  'Time Limit Exceeded': 'bg-warn-soft text-warn',
+const verdictDot = {
+  Accepted: 'bg-success',
+  Completed: 'bg-success',
+  'Wrong Answer': 'bg-danger',
+  'Runtime Error': 'bg-danger',
+  'Compilation Error': 'bg-warn',
+  'Time Limit Exceeded': 'bg-warn',
 }
 
 const categoryName = (slug) => slug.replace(/^(js|python)-/, '').replaceAll('-', ' ')
@@ -31,7 +33,7 @@ function Toggle({ on, busy, label, onChange }) {
       aria-label={label}
       disabled={busy}
       onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60 ${on ? 'border-success bg-success' : 'border-line-strong bg-surface-2'}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60 ${on ? 'border-fg bg-fg' : 'border-line-strong bg-surface-2'}`}
     >
       <span className={`absolute top-0.5 left-0.5 size-4.5 rounded-full transition-transform ${on ? 'translate-x-5 bg-bg' : 'bg-fg-subtle'}`} />
     </button>
@@ -68,7 +70,6 @@ export default function AdminStudentDetail() {
 
   const student = { ...data.student, ...edits }
   const { languages, recent } = data
-  const initials = student.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const totalSolved = languages.reduce((n, l) => n + l.solved, 0)
   const facts = [
     ['Last active', isOnline(student.lastActiveAt) ? 'Online now' : timeAgo(student.lastActiveAt)],
@@ -86,17 +87,17 @@ export default function AdminStudentDetail() {
 
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-lg font-semibold text-accent-text">{initials}</span>
+          <Avatar name={student.name} className="size-14 text-lg" />
           <div className="min-w-0">
-            <h2 className="truncate text-2xl font-semibold tracking-tight text-fg">{student.name}</h2>
-            <p className="truncate text-fg-muted">{student.email}</p>
+            <h2 className="truncate text-2xl font-semibold tracking-tighter text-fg">{student.name}</h2>
+            <p className="truncate text-sm text-fg-muted">{student.email}</p>
           </div>
         </div>
         <dl className="flex shrink-0 divide-x divide-line rounded-card border border-line bg-surface">
           {facts.map(([label, value]) => (
             <div key={label} className="px-4 py-2.5">
               <dt className="text-xs text-fg-subtle">{label}</dt>
-              <dd className="text-sm font-semibold tabular-nums text-fg">{value}</dd>
+              <dd className="font-mono text-sm font-medium tabular-nums text-fg">{value}</dd>
             </div>
           ))}
         </dl>
@@ -106,8 +107,8 @@ export default function AdminStudentDetail() {
 
       <section aria-labelledby="languages-heading" className="space-y-3">
         <div>
-          <h3 id="languages-heading" className="text-lg font-semibold text-fg">Access and progress</h3>
-          <p className="text-sm text-fg-muted">Every language starts with 10 free questions. Switch a language on to unlock all of its topics for this student.</p>
+          <h3 id="languages-heading" className="text-sm font-medium text-fg">Access and progress</h3>
+          <p className="text-[13px] text-fg-subtle">Every language starts with 10 free questions. Switch a language on to unlock all of its topics for this student.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {languages.map((l) => {
@@ -117,14 +118,15 @@ export default function AdminStudentDetail() {
             return (
               <article key={l.language} className={`flex flex-col rounded-card border bg-surface p-5 ${on ? 'border-success/50' : 'border-line'}`}>
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-fg">{name}</h4>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${on ? 'bg-success-soft text-success' : 'bg-surface-2 text-fg-muted'}`}>
+                  <h4 className="text-sm font-medium text-fg">{name}</h4>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-px text-xs font-medium text-fg-muted">
+                    <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
                     {on ? 'Unlocked' : 'Free tier'}
                   </span>
                 </div>
 
-                <p className="mt-5 text-3xl font-semibold tabular-nums tracking-tight text-fg">
-                  {l.solved}<span className="text-base font-normal text-fg-muted"> of {on ? l.total : 10} solved</span>
+                <p className="mt-5 font-mono text-3xl font-semibold tabular-nums tracking-tighter text-fg">
+                  {l.solved}<span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-fg-subtle"> of {on ? l.total : 10} solved</span>
                 </p>
                 <div className="mt-3">
                   <ProgressBar percent={on ? percent : Math.min(l.solved * 10, 100)} label={`${name} progress`} />
@@ -148,7 +150,7 @@ export default function AdminStudentDetail() {
 
       {languages.some((l) => l.solved > 0) && (
         <section aria-labelledby="topics-heading" className="space-y-3">
-          <h3 id="topics-heading" className="text-lg font-semibold text-fg">Solved by topic</h3>
+          <h3 id="topics-heading" className="text-sm font-medium text-fg">Solved by topic</h3>
           <div className="grid gap-4 md:grid-cols-3">
             {languages.filter((l) => l.solved > 0).map((l) => (
               <div key={l.language} className="rounded-card border border-line bg-surface">
@@ -157,7 +159,7 @@ export default function AdminStudentDetail() {
                   {l.categories.filter((c) => c.solved > 0).map((c) => (
                     <li key={c.category} className="flex items-center justify-between px-4 py-2.5 text-sm">
                       <span className="capitalize text-fg-muted">{categoryName(c.category)}</span>
-                      <span className="tabular-nums text-fg">{c.solved} / {c.total}</span>
+                      <span className="font-mono tabular-nums text-fg">{c.solved} / {c.total}</span>
                     </li>
                   ))}
                 </ul>
@@ -168,7 +170,7 @@ export default function AdminStudentDetail() {
       )}
 
       <section aria-labelledby="recent-heading" className="space-y-3">
-        <h3 id="recent-heading" className="text-lg font-semibold text-fg">Recent submissions</h3>
+        <h3 id="recent-heading" className="text-sm font-medium text-fg">Recent submissions</h3>
         {recent.length === 0 ? (
           <div className="rounded-card border border-dashed border-line-strong p-8 text-center">
             <p className="font-medium text-fg">No submissions yet</p>
@@ -177,12 +179,12 @@ export default function AdminStudentDetail() {
         ) : (
           <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
             {recent.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                <span className="min-w-0 flex-1 basis-48 truncate font-medium text-fg">{s.task.title}</span>
+              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2">
+                <span className="min-w-0 flex-1 basis-48 truncate text-sm font-medium text-fg">{s.task.title}</span>
                 <span className="text-xs text-fg-subtle">{LANGUAGE_LABELS[s.task.language ?? 'c']}</span>
                 <DifficultyBadge level={s.task.difficulty} />
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${verdictTone[s.status] || 'bg-surface-2 text-fg-muted'}`}>{s.status}</span>
-                <time dateTime={s.createdAt} className="text-xs tabular-nums text-fg-subtle">{new Date(s.createdAt).toLocaleString()}</time>
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted"><span className={`size-1.5 shrink-0 rounded-full ${verdictDot[s.status] || 'bg-line-strong'}`} aria-hidden="true" />{s.status}</span>
+                <time dateTime={s.createdAt} className="font-mono text-xs tabular-nums text-fg-subtle">{new Date(s.createdAt).toLocaleString()}</time>
               </li>
             ))}
           </ul>

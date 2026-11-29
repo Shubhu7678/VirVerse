@@ -5,7 +5,7 @@ import WebDevelopmentProgress, { HTML_TASK_IDS, HTML_TASK_TITLES } from '../mode
 import ActivityLog from '../models/ActivityLog.js';
 import { HTML_LEVELS, HTML_TASKS } from '../../../frontend/src/data/htmlBasics.js';
 import User from '../models/User.js';
-import { listHtmlProgress, saveHtmlProgress } from '../controllers/webDevelopmentController.js';
+import { getHtmlProgress, listHtmlProgress, saveHtmlProgress } from '../controllers/webDevelopmentController.js';
 
 test('progress task IDs include every frontend lesson and project exactly once', () => {
   assert.deepEqual(HTML_TASKS.map((task) => task.id), HTML_TASK_IDS);
@@ -241,5 +241,32 @@ test('reopening an HTML task clears its finish date but never the paid flag', as
     assert.equal(response.body.reward, null);
   } finally {
     WebDevelopmentProgress.findOneAndUpdate = original;
+  }
+})
+
+test('the progress list leaves saved code out and a single task returns its code', async () => {
+  const user = new mongoose.Types.ObjectId();
+  const original = { find: WebDevelopmentProgress.find, findOne: WebDevelopmentProgress.findOne, updateMany: WebDevelopmentProgress.updateMany };
+  let listSelect;
+  let oneSelect;
+  let oneFilter;
+  WebDevelopmentProgress.updateMany = async () => ({ modifiedCount: 0 });
+  WebDevelopmentProgress.find = () => ({ select(fields) { listSelect = fields; return this }, async lean() { return [] } });
+  WebDevelopmentProgress.findOne = (filter) => {
+    oneFilter = filter;
+    return { select(fields) { oneSelect = fields; return this }, async lean() { return { taskId: 'html-02-headings', code: '<h1>x</h1>' } } };
+  };
+  try {
+    await listHtmlProgress({ user: { _id: user } }, fakeResponse());
+    assert.ok(!listSelect.split(' ').includes('code'));
+
+    const response = fakeResponse();
+    await getHtmlProgress({ params: { taskId: 'html-02-headings' }, user: { _id: user } }, response);
+    assert.equal(oneFilter.user, user);
+    assert.equal(oneFilter.taskId, 'html-02-headings');
+    assert.ok(oneSelect.split(' ').includes('code'));
+    assert.equal(response.body.progress.code, '<h1>x</h1>');
+  } finally {
+    Object.assign(WebDevelopmentProgress, original);
   }
 })

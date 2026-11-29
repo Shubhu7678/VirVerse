@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Circle, CircleCheck, CircleDot, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Circle, CircleCheck, CircleDot, Search } from 'lucide-react'
 import { DifficultyBadge } from './Badges'
 import { EmptyState } from './States'
 import Select from './ui/Select'
-import Card from './ui/Card'
 import Button from './Button'
 import { taskPath } from '../utils/languageRoutes'
+
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
 const rank = { Easy: 1, Medium: 2, Hard: 3 }
 
@@ -25,16 +28,19 @@ const statusMeta = {
 
 export function StatusIcon({ status }) {
   const { Glyph, color, label } = statusMeta[status] || statusMeta.todo
-  return <Glyph className={`size-5 shrink-0 ${color}`} strokeWidth={1.75} role="img" aria-label={label} />
+  return <Glyph className={`size-4 shrink-0 ${color}`} strokeWidth={1.75} role="img" aria-label={label} />
 }
 
 /**
  * Searchable, filterable question list.
  * `fixedStatus` hides the status filter for pages that already scope by status (Completed).
+ * `remote` ({ total, loading, onQuery }) switches to server-driven mode: `tasks` is then just the
+ * current page, and every filter / sort / page change is reported through `onQuery` instead of being
+ * applied here.
  */
 export default function QuestionList({
   tasks, topicNames, showTopic = false, fixedStatus = null, hideStatusFilter = false,
-  hideSort = false, hideSummary = false, pageSize = 12, featuredSlug = null, emptyState, language = 'c',
+  hideSort = false, hideSummary = false, pageSize = 12, featuredSlug = null, emptyState, language = 'c', remote = null,
 }) {
   const [search, setSearch] = useState('')
   const [difficulty, setDifficulty] = useState('all')
@@ -42,6 +48,18 @@ export default function QuestionList({
   const [sort, setSort] = useState('order')
   const [topic, setTopic] = useState('all')
   const [page, setPage] = useState(1)
+  // Typing is debounced in remote mode so each keystroke does not become a request.
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  useEffect(() => {
+    if (!remote) return undefined
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [search, remote])
+
+  const onQuery = remote?.onQuery
+  useEffect(() => {
+    onQuery?.({ page, search: debouncedSearch, difficulty: difficulty === 'all' ? '' : difficulty, status: status === 'all' ? '' : status, topic: topic === 'all' ? '' : topic, sort })
+  }, [onQuery, page, debouncedSearch, difficulty, status, topic, sort])
 
   const filtersActive = search || difficulty !== 'all' || status !== 'all' || sort !== 'order' || topic !== 'all'
   const clear = () => {
@@ -58,6 +76,7 @@ export default function QuestionList({
   }
 
   const visible = useMemo(() => {
+    if (remote) return tasks
     const q = search.trim().toLowerCase()
     return tasks
       .filter(
@@ -68,20 +87,21 @@ export default function QuestionList({
           (topic === 'all' || t.category === topic),
       )
       .sort(sorters[sort])
-  }, [tasks, search, difficulty, status, sort, topic])
+  }, [tasks, remote, search, difficulty, status, sort, topic])
 
   const completedCount = tasks.filter((t) => t.status === 'completed').length
-  const pageCount = Math.ceil(visible.length / pageSize)
+  const totalCount = remote ? remote.total : visible.length
+  const pageCount = Math.ceil(totalCount / pageSize)
   const currentPage = Math.min(page, Math.max(1, pageCount))
-  const pageTasks = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const firstVisible = visible.length ? (currentPage - 1) * pageSize + 1 : 0
-  const lastVisible = Math.min(currentPage * pageSize, visible.length)
+  const pageTasks = remote ? visible : visible.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const firstVisible = totalCount ? (currentPage - 1) * pageSize + 1 : 0
+  const lastVisible = Math.min(currentPage * pageSize, totalCount)
   const pageNumbers = Array.from(
     { length: Math.min(5, pageCount) },
     (_, index) => Math.max(1, Math.min(currentPage - 2, pageCount - 4)) + index,
   )
 
-  if (tasks.length === 0) return emptyState
+  if (remote ? remote.total === 0 && !filtersActive && !remote.loading : tasks.length === 0) return emptyState
 
   return (
     <div className="space-y-4">
@@ -94,7 +114,7 @@ export default function QuestionList({
             onChange={onFilter(setSearch)}
             placeholder="Search questions"
             aria-label="Search questions"
-            className="h-10 w-full rounded-control border border-line-strong bg-surface pr-3 pl-9 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle focus:border-accent focus:ring-2 focus:ring-accent/30"
+            className="h-8 w-full rounded-md border border-line bg-surface pr-3 pl-9 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
           />
         </div>
         {showTopic && (
@@ -130,51 +150,53 @@ export default function QuestionList({
       </div>
 
       {!hideSummary && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-fg-muted">
-          <p aria-live="polite" className="tabular-nums">
-            {completedCount} of {tasks.length} completed · showing {firstVisible}–{lastVisible} of {visible.length}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-subtle">
+          <p aria-live="polite" className={mono}>
+            {remote
+              ? `${remote.completed} of ${remote.overall} completed · showing ${firstVisible}–${lastVisible} of ${totalCount}`
+              : `${completedCount} of ${tasks.length} completed · showing ${firstVisible}–${lastVisible} of ${visible.length}`}
           </p>
           {filtersActive && (
-            <button onClick={clear} className="text-accent-text hover:underline">
+            <button onClick={clear} className="text-fg-muted underline-offset-2 hover:text-fg hover:underline">
               Clear filters
             </button>
           )}
         </div>
       )}
 
-      {visible.length === 0 ? (
+      {totalCount === 0 && !(remote?.loading) ? (
         <EmptyState title="No questions match your filters" text="Try a different search or clear the filters.">
           <Button variant="secondary" fullWidth={false} onClick={clear}>Clear filters</Button>
         </EmptyState>
       ) : (
-        <Card padded={false} as="ul" className="divide-y divide-line overflow-hidden">
+        <ul className={`divide-y divide-line overflow-hidden transition-opacity ${panel} ${remote?.loading ? 'opacity-60' : ''}`} aria-busy={remote?.loading || undefined}>
           {pageTasks.map((t) => {
             const meta = statusMeta[t.status] || statusMeta.todo
             const isNext = t.slug === featuredSlug && t.status !== 'completed'
             return (
               <li
                 key={t.id}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2 ${isNext ? 'bg-accent-soft/60' : ''}`}
+                className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5 ${isNext ? 'bg-surface-2' : ''}`}
               >
                 <StatusIcon status={t.status} />
-                <span className="w-7 shrink-0 font-mono text-xs text-fg-subtle tabular-nums">{String(t.questionOrder).padStart(2, '0')}</span>
+                <span className={`w-6 shrink-0 text-xs text-fg-subtle ${mono}`}>{String(t.questionOrder).padStart(2, '0')}</span>
                 <div className="min-w-0 flex-1 basis-56">
-                  <Link to={taskPath(language, t.slug)} className="block truncate font-medium text-fg hover:text-accent-text">
+                  <Link to={taskPath(language, t.slug)} className="block truncate text-sm font-medium text-fg hover:underline">
                     {t.title}
                   </Link>
                   {(showTopic || t.description) && (
-                    <p className="truncate text-sm text-fg-muted">
+                    <p className="truncate text-xs text-fg-subtle">
                       {showTopic && topicNames[t.category]}
                       {showTopic && t.description && ' · '}
                       {t.description}
                     </p>
                   )}
                 </div>
-                {isNext && <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">Up next</span>}
+                {isNext && <span className="rounded-full bg-fg px-1.5 py-px text-[11px] font-medium text-bg">Up next</span>}
                 <DifficultyBadge level={t.difficulty} />
                 <Link
                   to={taskPath(language, t.slug)}
-                  className="inline-flex h-8 w-20 items-center justify-center rounded-control border border-line-strong text-xs font-medium text-fg transition-colors hover:bg-surface"
+                  className="inline-flex h-7 w-20 items-center justify-center rounded-md border border-line text-xs font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface"
                   aria-label={`${meta.action} ${t.title}`}
                 >
                   {meta.action}
@@ -182,16 +204,16 @@ export default function QuestionList({
               </li>
             )
           })}
-        </Card>
+        </ul>
       )}
 
       {pageCount > 1 && (
         <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Question pages">
-          <p className="text-sm text-fg-muted tabular-nums">Page {currentPage} of {pageCount}</p>
+          <p className={`text-xs text-fg-subtle ${mono}`}>{currentPage} / {pageCount}</p>
           <div className="flex items-center gap-1">
-            <Button variant="secondary" size="sm" fullWidth={false} onClick={() => setPage((c) => Math.max(1, c - 1))} disabled={currentPage === 1}>
-              Previous
-            </Button>
+            <button type="button" className={`${pagerButton} mr-1`} onClick={() => setPage((c) => Math.max(1, c - 1))} disabled={currentPage === 1}>
+              <ChevronLeft className="-ml-1 size-3.5" aria-hidden="true" /> Previous
+            </button>
             {pageNumbers.map((pageNumber) => (
               <button
                 key={pageNumber}
@@ -199,16 +221,16 @@ export default function QuestionList({
                 onClick={() => setPage(pageNumber)}
                 aria-label={`Go to page ${pageNumber}`}
                 aria-current={currentPage === pageNumber ? 'page' : undefined}
-                className={`size-8 rounded-control text-sm font-medium tabular-nums transition-colors ${
-                  currentPage === pageNumber ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+                className={`size-8 rounded-md text-[13px] transition-colors ${mono} ${
+                  currentPage === pageNumber ? 'bg-fg font-medium text-bg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
                 }`}
               >
                 {pageNumber}
               </button>
             ))}
-            <Button variant="secondary" size="sm" fullWidth={false} onClick={() => setPage((c) => Math.min(pageCount, c + 1))} disabled={currentPage === pageCount}>
-              Next
-            </Button>
+            <button type="button" className={`${pagerButton} ml-1`} onClick={() => setPage((c) => Math.min(pageCount, c + 1))} disabled={currentPage === pageCount}>
+              Next <ChevronRight className="-mr-1 size-3.5" aria-hidden="true" />
+            </button>
           </div>
         </nav>
       )}

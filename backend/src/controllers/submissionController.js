@@ -130,11 +130,16 @@ export async function createSubmission(req, res) {
 }
 
 export async function listSubmissions(req, res) {
-  const limit = Math.min(parseInt(req.query.limit, 10) || 20, 100);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+  // ?page=<n> pages through everything, newest first. Code submissions and finished HTML lessons
+  // come from two collections, so each is read up to the end of the requested page, merged, then sliced.
+  const paged = req.query.page !== undefined;
+  const page = paged ? Math.max(parseInt(req.query.page, 10) || 1, 1) : 1;
+  const take = page * limit;
   const [submissions, htmlDone] = await Promise.all([
     Submission.find({ user: req.user._id })
       .sort({ createdAt: -1 })
-      .limit(limit)
+      .limit(take)
       .select('-code')
       .populate('task', 'title slug difficulty category language')
       .lean(),
@@ -142,7 +147,7 @@ export async function listSubmissions(req, res) {
     WebDevelopmentProgress.find({ user: req.user._id, completed: true })
       .select('taskId completedAt updatedAt')
       .sort({ updatedAt: -1 })
-      .limit(limit)
+      .limit(take)
       .lean(),
   ]);
 
@@ -173,9 +178,15 @@ export async function listSubmissions(req, res) {
 
   const merged = [...codeEntries, ...htmlEntries]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, limit);
+    .slice((page - 1) * limit, take);
 
-  res.json({ submissions: merged });
+  if (!paged) return res.json({ submissions: merged });
+
+  const [codeTotal, htmlTotal] = await Promise.all([
+    Submission.countDocuments({ user: req.user._id }),
+    WebDevelopmentProgress.countDocuments({ user: req.user._id, completed: true }),
+  ]);
+  res.json({ submissions: merged, page, limit, total: codeTotal + htmlTotal });
 }
 
 export async function listSubmissionActivity(req, res) {

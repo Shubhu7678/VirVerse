@@ -4,13 +4,14 @@ import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import useInteractiveRun from '../hooks/useInteractiveRun'
 import { useTheme } from '../context/ThemeContext'
+import { Check, ChevronDown, Copy, Download, Play, RotateCcw, Square } from 'lucide-react'
 import { runCode } from '../api/execute'
+import { inputLines, needsInput } from '../utils/inputDetection'
 import { getErrorMessage } from '../api/client'
-import Button from '../components/Button'
+import Spinner from '../components/Spinner'
 import CodeEditor from '../components/ide/CodeEditor'
 import ConsolePanel from '../components/ide/ConsolePanel'
 import ResizeHandle from '../components/ide/ResizeHandle'
-import Icon, { icons } from '../components/Icon'
 import './playground.css'
 
 const DEFAULT_C_CODE = `#include <stdio.h>
@@ -41,8 +42,9 @@ export default function Playground({ language = 'c' }) {
   const { user } = useAuth()
   const [code, setCode] = useState(() => loadCode(user.id, language))
   const [stdin, setStdin] = useState('')
+  const [inputNotice, setInputNotice] = useState('')
   const [tab, setTab] = useState(language === 'c' ? 'terminal' : 'input')
-  const { theme, toggle: toggleTheme } = useTheme()
+  const { theme } = useTheme()
   const [copied, setCopied] = useState(false)
   const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 })
   const [consoleSize, setConsoleSize] = useState(0.4)
@@ -75,8 +77,15 @@ export default function Playground({ language = 'c' }) {
       }
       return
     }
+    // A C program that reads input needs it before it starts. Ask once; running again with the box still empty goes ahead.
+    if (needsInput(code, language) && !stdin.trim() && !inputNotice) {
+      setTab('input')
+      setInputNotice('This program reads input. Type the values it needs below (one per line), then press Run again.')
+      return
+    }
+    setInputNotice('')
     setTab('terminal')
-    execute({ code })
+    execute({ code, inputs: inputLines(stdin) })
   }
 
   const [confirmReset, setConfirmReset] = useState(false)
@@ -115,6 +124,10 @@ export default function Playground({ language = 'c' }) {
     setTab('terminal')
   }
 
+  const extension = isJavaScript ? 'js' : language === 'python' ? 'py' : 'c'
+  const runtimeLabel = isJavaScript ? 'Node.js' : language === 'python' ? 'Python 3' : 'C11 · GCC'
+  const modKey = isMac ? '⌘' : 'Ctrl'
+
   return (
     // Cancel the layout's page padding so the playground uses the full content area.
     <div className="playground-page -m-4 min-h-[calc(100vh-4rem)] sm:-m-6">
@@ -124,62 +137,55 @@ export default function Playground({ language = 'c' }) {
         style={{ '--console': `${consoleSize * 100}%` }}
         className="playground-layout flex flex-col lg:h-[calc(100vh-4rem)]"
       >
-        <div className="playground-header flex shrink-0 flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="playground-header flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <p className="playground-eyebrow">{isScript ? `${language.toUpperCase()} PLAYGROUND` : 'C PLAYGROUND'}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="playground-title">{isScript ? `${isJavaScript ? 'JavaScript' : 'Python'} Playground` : 'C Playground'}</h1>
-                <span className="playground-interactive">{isJavaScript ? 'NODE.JS' : isScript ? 'PYTHON 3' : 'INTERACTIVE'}</span>
-              </div>
-              <p className="playground-subtitle">
-                {isScript
-                  ? `Experiment with ${isJavaScript ? 'JavaScript and Node.js' : 'Python'} in a secure sandbox`
-                  : 'Write, run, and test C programs in a secure sandbox'}
-              </p>
-            </div>
+            <h1 className="playground-title">{isScript ? `${isJavaScript ? 'JavaScript' : 'Python'} playground` : 'C playground'}</h1>
+            <span className="playground-chip">{runtimeLabel}</span>
           </div>
           <div className="playground-tools">
-            <label className="playground-tool-button">
-              Language
+            <div className="relative">
               <select
                 aria-label="Playground language"
                 value={language}
                 onChange={(event) => navigate(event.target.value === 'c' ? '/playground' : `/${event.target.value}/playground`)}
-                className="bg-transparent font-semibold outline-none"
+                className="playground-select"
               >
                 <option value="c">C</option>
                 <option value="javascript">JavaScript</option>
                 <option value="python">Python</option>
               </select>
-            </label>
-            <button onClick={copyCode} className="playground-tool-button">
-              <Icon d={icons.copy} className="size-4" />
-              {copied ? 'Copied' : 'Copy Code'}
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+            </div>
+            <button type="button" onClick={copyCode} className="playground-tool-button">
+              {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+              {copied ? 'Copied' : 'Copy'}
             </button>
-            <button onClick={downloadCode} className="playground-tool-button">
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-              </svg>
-              Download .{isJavaScript ? 'js' : language === 'python' ? 'py' : 'c'}
+            <button type="button" onClick={downloadCode} className="playground-tool-button">
+              <Download className="size-3.5" aria-hidden="true" />
+              .{extension}
             </button>
-            <button onClick={() => setConfirmReset(true)} className="playground-tool-button">
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 11a9 9 0 0 1 15.4-6.4L21 7M21 3v4h-4M21 13a9 9 0 0 1-15.4 6.4L3 17m0 4v-4h4" />
-              </svg>
-              Reset Code
-            </button>
-            <button onClick={toggleTheme} className="playground-tool-button playground-theme-button">
-              <Icon d={theme === 'dark' ? icons.sun : icons.moon} className="size-4" />
-              {theme === 'dark' ? 'Light' : 'Dark'}
+            <button type="button" onClick={() => setConfirmReset(true)} className="playground-tool-button">
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Reset
             </button>
           </div>
         </div>
 
-        <div className="playground-editor-card mx-3 mt-3 flex h-[420px] min-h-[320px] flex-col overflow-hidden rounded-2xl sm:mx-5 lg:h-auto lg:min-h-[200px] lg:flex-1">
-          <div className="playground-editor-bar flex shrink-0 items-center justify-between px-4 py-2">
-            <span className="playground-file-tab"><span aria-hidden="true">▤</span> main.{isJavaScript ? 'js' : language === 'python' ? 'py' : 'c'} <i /></span>
-            <span className="playground-editor-language">{isJavaScript ? 'Node.js' : language === 'python' ? 'Python 3' : 'C11 · GCC'}</span>
+        <div className="playground-editor-card mx-3 mt-3 flex h-[420px] min-h-[320px] flex-col overflow-hidden sm:mx-5 lg:h-auto lg:min-h-[200px] lg:flex-1">
+          <div className="playground-editor-bar flex shrink-0 items-center justify-between gap-3 px-3">
+            <span className="playground-file-tab">main.{extension}</span>
+            <div className="flex items-center gap-2">
+              {!isScript && run.running && (
+                <button type="button" onClick={stop} className="playground-tool-button playground-stop-button">
+                  <Square className="size-3 fill-current" aria-hidden="true" /> Stop
+                </button>
+              )}
+              <button type="button" onClick={handleRun} disabled={currentRun.running} className="playground-run-button">
+                {currentRun.running ? <Spinner className="size-3.5" /> : <Play className="size-3.5 fill-current" aria-hidden="true" />}
+                {currentRun.running ? 'Running…' : 'Run'}
+                {!currentRun.running && <kbd>{modKey} ↵</kbd>}
+              </button>
+            </div>
           </div>
           <div className="playground-editor-host min-h-0 flex-1">
             <CodeEditor
@@ -195,22 +201,8 @@ export default function Playground({ language = 'c' }) {
             <span>Ln {cursorPosition.line}, Col {cursorPosition.column}</span>
             <span>Spaces: 4</span>
             <span>UTF-8</span>
-            <span>{isJavaScript ? 'JavaScript' : language === 'python' ? 'Python' : 'C'}</span>
+            <span>{runtimeLabel}</span>
           </div>
-        </div>
-
-        <div className="playground-action-bar flex shrink-0 flex-wrap items-center gap-3 px-3 py-3 sm:px-5">
-          <Button type="button" onClick={handleRun} loading={currentRun.running} disabled={currentRun.running} className="playground-run-button w-auto!">
-            {!currentRun.running && <span aria-hidden="true">▶</span>}
-            {currentRun.running ? 'Running…' : 'Run Code'}
-            {!currentRun.running && <kbd>{isMac ? '⌘' : 'Ctrl'} + Enter</kbd>}
-          </Button>
-          {!isScript && run.running && (
-            <button type="button" onClick={stop} className="playground-tool-button playground-stop-button">
-              Stop
-            </button>
-          )}
-          <span className="playground-shortcut ml-auto hidden sm:inline">Press {isMac ? '⌘' : 'Ctrl'} + Enter to run</span>
         </div>
 
         <ResizeHandle
@@ -225,7 +217,8 @@ export default function Playground({ language = 'c' }) {
             setTab={setTab}
             run={currentRun}
             stdin={stdin}
-            setStdin={setStdin}
+            setStdin={(value) => { setStdin(value); setInputNotice('') }}
+            inputNotice={inputNotice}
             showTests={false}
             interactive={!isScript}
             sendInput={isScript ? undefined : sendInput}

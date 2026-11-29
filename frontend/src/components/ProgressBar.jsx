@@ -15,7 +15,7 @@ export function progressState(percent) {
   return percent === 0 ? 'not-started' : percent >= 100 ? 'completed' : 'in-progress'
 }
 
-export default function ProgressBar({ percent, label, size = 'h-1.5' }) {
+export default function ProgressBar({ percent, label, size = 'h-1' }) {
   const state = progressState(percent)
   return (
     <div

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, Lightbulb } from 'lucide-react'
+import { CircleCheck, Keyboard, Lightbulb } from 'lucide-react'
 import Spinner from '../Spinner'
 import Icon, { icons } from '../Icon'
 import { getHint } from '../../utils/diagnostics'
@@ -195,7 +195,7 @@ function TerminalTab({ run, events, sendInput }) {
           <pre className="mb-3 whitespace-pre-wrap text-danger">{run.result.compileOutput}</pre>
         )}
         {events?.map((item, index) => (
-          <span key={index} className={item.stream === 'stderr' ? 'whitespace-pre-wrap text-danger' : 'whitespace-pre-wrap text-fg'}>
+          <span key={index} className={item.stream === 'stderr' ? 'whitespace-pre-wrap text-danger' : item.stream === 'stdin' ? 'whitespace-pre-wrap text-fg-subtle' : 'whitespace-pre-wrap text-fg'}>
             {item.data}
           </span>
         ))}
@@ -235,10 +235,15 @@ function TerminalTab({ run, events, sendInput }) {
 }
 
 export default function ConsolePanel({
-  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false,
+  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false, inputNotice = '',
 }) {
+  const stdinRef = useRef(null)
+  // When a run was held back because the program reads input, put the cursor in the box.
+  useEffect(() => {
+    if (inputNotice && tab === 'input') stdinRef.current?.focus()
+  }, [inputNotice, tab])
   const visibleTabs = interactive
-    ? [{ id: 'terminal', label: 'Terminal' }, { id: 'output', label: 'Run details' }]
+    ? [{ id: 'terminal', label: 'Terminal' }, { id: 'input', label: 'Input' }, { id: 'output', label: 'Run details' }]
     : showTests ? tabs : tabs.filter((t) => t.id !== 'tests')
   return (
     <div className="flex h-full flex-col bg-surface">
@@ -250,7 +255,7 @@ export default function ConsolePanel({
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors ${
                 tab === t.id ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'
               }`}
             >
@@ -275,18 +280,27 @@ export default function ConsolePanel({
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {interactive && tab === 'terminal' && <TerminalTab run={run} events={run.events} sendInput={sendInput} />}
-        {!interactive && tab === 'input' && (
+        {tab === 'input' && (
           <div className="flex h-full flex-col">
-            <label htmlFor="stdin" className="mb-1.5 text-sm text-fg-muted">
-              Standard input (stdin) given to your program when you click Run Code:
+            {inputNotice && (
+              <p role="status" className="mb-3 flex items-start gap-2 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[13px] text-warn">
+                <Keyboard className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {inputNotice}
+              </p>
+            )}
+            <label htmlFor="stdin" className="mb-2 text-[13px] text-fg-subtle">
+              {interactive
+                ? 'Values your program reads (scanf, getchar, …), one per line. They are entered for you as soon as it asks:'
+                : 'Standard input (stdin) given to your program when you click Run Code:'}
             </label>
             <textarea
               id="stdin"
+              ref={stdinRef}
               value={stdin}
               onChange={(e) => setStdin(e.target.value)}
-              placeholder="e.g. 5"
+              placeholder={interactive ? "e.g.\n5\n10" : "e.g. 5"}
               spellCheck={false}
-              className="min-h-24 w-full flex-1 resize-none rounded-control border border-line-strong bg-bg p-3 font-mono text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              className="min-h-24 w-full flex-1 resize-none rounded-md border border-line bg-bg p-3 font-mono text-sm text-fg outline-none transition-colors hover:border-line-strong focus:border-fg"
             />
           </div>
         )}

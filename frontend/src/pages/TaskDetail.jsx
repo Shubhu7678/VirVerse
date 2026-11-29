@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { fetchTask } from '../api/tasks'
 import { runCode, submitSolution } from '../api/execute'
+import { needsInput } from '../utils/inputDetection'
 import { getErrorMessage } from '../api/client'
 import useAsync from '../hooks/useAsync'
 import { useTheme } from '../context/ThemeContext'
@@ -34,6 +35,7 @@ function Workspace({ task, assignmentId }) {
   const [code, setCode] = useState(() => localStorage.getItem(draftKey(user.id, task.slug)) ?? task.starterCode)
   const [stdin, setStdin] = useState('')
   const [tab, setTab] = useState('input')
+  const [inputNotice, setInputNotice] = useState('')
   const { theme, toggle: toggleTheme } = useTheme()
 
   const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('virvese:editor-font')) || 14)
@@ -134,6 +136,13 @@ function Workspace({ task, assignmentId }) {
 
   const handleRun = useCallback(async () => {
     if (busyRef.current) return
+    // A C program that reads input needs it before it starts. Ask once; running again with the box still empty goes ahead.
+    if (needsInput(code, task.language) && !stdin.trim() && !inputNotice) {
+      setTab('input')
+      setInputNotice('This program reads input. Type the values it needs below (one per line), then press Run again.')
+      return
+    }
+    setInputNotice('')
     busyRef.current = true
     setTab('output')
     setRun({ running: true, runError: '', result: null })
@@ -145,7 +154,7 @@ function Workspace({ task, assignmentId }) {
     } finally {
       busyRef.current = false
     }
-  }, [code, stdin, task.language])
+  }, [code, stdin, task.language, inputNotice])
 
   const handleSubmit = async () => {
     if (busyRef.current) return
@@ -185,9 +194,9 @@ function Workspace({ task, assignmentId }) {
           <Link to={topicPath(task.language, task.category)} aria-label="Back to topic" className="rounded-control p-1 transition-colors hover:bg-surface-2 hover:text-fg">
             <Icon d={icons.back} className="size-4" />
           </Link>
-          <span className="hidden sm:inline">Topics</span>
+          <Link to={task.language === 'c' ? '/tasks' : `/${task.language}`} className="hidden rounded px-1 transition-colors hover:text-fg hover:underline sm:inline">Topics</Link>
           <ChevronRight className="hidden size-3.5 text-fg-subtle sm:block" aria-hidden="true" />
-          <span className="hidden capitalize sm:inline">{task.category.replaceAll('-', ' ')}</span>
+          <Link to={topicPath(task.language, task.category)} className="hidden rounded px-1 capitalize transition-colors hover:text-fg hover:underline sm:inline">{task.category.replaceAll('-', ' ')}</Link>
           <ChevronRight className="hidden size-3.5 text-fg-subtle sm:block" aria-hidden="true" />
           <strong className="truncate font-medium text-fg">{task.title}</strong>
         </nav>
@@ -306,7 +315,7 @@ function Workspace({ task, assignmentId }) {
           />
 
           <div data-tour="ide-console" className="min-h-30 flex-none basis-(--console) [&>div]:h-full [&>div]:min-h-0">
-            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={setStdin} run={run} test={test} />
+            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} />
           </div>
         </section>
       </div>
@@ -342,7 +351,7 @@ export default function TaskDetail({ language = 'c' }) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
         <ErrorBlock message={error} />
-        <Link to={language === 'c' ? '/tasks' : `/${language}`} className="text-sm font-medium text-accent-text hover:underline">
+        <Link to={language === 'c' ? '/tasks' : `/${language}`} className="text-[13px] font-medium text-fg underline-offset-2 hover:underline">
           ← Back to tasks
         </Link>
       </div>

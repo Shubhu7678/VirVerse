@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/ui/Toast'
 import { clearAsyncCache } from '../hooks/useAsync'
-import { fetchHtmlProgress, saveHtmlProgress } from '../api/webDevelopment'
+import { fetchHtmlProgress, fetchHtmlTaskProgress, saveHtmlProgress } from '../api/webDevelopment'
 import { getErrorMessage } from '../api/client'
 import { HTML_LESSONS, HTML_PROJECTS, HTML_TASKS } from '../data/htmlBasics'
 import { validateHtmlTask } from '../utils/htmlTaskValidation'
@@ -23,7 +23,7 @@ const PREVIEW_DELAY = 300
 const SAVE_DELAY = 700
 const COURSE_PATH = '/web-development/html'
 
-// Compact, square-cornered controls with 13px text, like a macOS toolbar.
+// Compact 28px controls with 13px text and hairline borders.
 const btn = 'inline-flex h-7 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 const btnSecondary = `${btn} border-line bg-surface text-fg hover:bg-surface-2`
 const btnGhost = `${btn} border-transparent text-fg-muted hover:bg-surface-2 hover:text-fg`
@@ -66,8 +66,8 @@ function TaskCheck({ results, task, completed, containerRef, announcement, onCon
   return (
     <section ref={containerRef} aria-labelledby="task-checklist-title" className="scroll-mt-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="task-checklist-title" className="text-[13px] font-semibold text-fg">Checklist</h2>
-        <span className="text-xs text-fg-subtle tabular-nums">{passedCount} of {total}</span>
+        <h2 id="task-checklist-title" className="text-[13px] font-medium text-fg">Checklist</h2>
+        <span className="font-mono text-xs text-fg-subtle tabular-nums">{passedCount} of {total}</span>
       </div>
       <div className="mt-2">
         <ProgressBar percent={Math.round((passedCount / total) * 100)} label="Checklist completion" />
@@ -82,7 +82,7 @@ function TaskCheck({ results, task, completed, containerRef, announcement, onCon
       )}
       <ul className="mt-3 space-y-1">
         {results.checks.map((item) => (
-          <li key={item.label} className="flex items-start gap-2.5 rounded-lg bg-surface-2/60 px-3 py-2">
+          <li key={item.label} className="flex items-start gap-2.5 rounded-md border border-line px-3 py-2">
             <span aria-hidden="true" className="mt-px grid size-4 shrink-0 place-items-center">
               {item.passed
                 ? <Check className="size-4 text-success" strokeWidth={2.5} />
@@ -100,7 +100,7 @@ function TaskCheck({ results, task, completed, containerRef, announcement, onCon
       </ul>
       <p className="sr-only" aria-live="polite">{announcement}</p>
       {remaining === 0 && (
-        <div className="mt-3 rounded-lg bg-surface-2 p-3">
+        <div className="mt-3 rounded-md border border-line bg-surface-2 p-3">
           <p className="flex items-center gap-1.5 text-[13px] font-medium text-fg">
             <Check className="size-4 text-success" strokeWidth={2.5} aria-hidden="true" />
             {completed ? 'Done. Nice work.' : 'Every requirement is in place.'}
@@ -130,9 +130,9 @@ function DocsCard({ task, onOpen, triggerRef }) {
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className="group flex w-full items-center gap-3 rounded-lg bg-surface-2/70 px-3 py-2.5 text-left transition-colors hover:bg-surface-2"
+      className="group flex w-full items-center gap-3 rounded-md border border-line px-3 py-2.5 text-left transition-colors hover:border-line-strong hover:bg-surface-2"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface text-fg-muted transition-colors group-hover:text-fg">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted transition-colors group-hover:text-fg">
         <BookOpen className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
@@ -160,7 +160,7 @@ function Instructions({ task, onOpenDocs, docsTriggerRef }) {
         </ul>
       </div>
       <DocsCard task={task} onOpen={onOpenDocs} triggerRef={docsTriggerRef} />
-      <div className="rounded-lg bg-surface-2/70 px-3 py-2.5">
+      <div className="rounded-md border border-line px-3 py-2.5">
         <h3 className="text-xs text-fg-subtle">What you should see</h3>
         <p className="mt-1 text-[13px] leading-relaxed text-fg">{task.expectedBehavior}</p>
       </div>
@@ -194,6 +194,8 @@ export default function WebDevelopment() {
   const editRevisionsRef = useRef({})
   const editedTasksRef = useRef(new Set())
   const editedBeforeLoadRef = useRef(new Set())
+  // Tasks whose saved code has been fetched. The list endpoint leaves code out, so it is loaded per task.
+  const codeLoadedRef = useRef(new Set())
   const { theme } = useTheme()
   const code = codeByTask[activeTask.id] ?? activeTask.starterCode
   const completedCount = useMemo(
@@ -218,16 +220,10 @@ export default function WebDevelopment() {
         }
         if (!mounted) return
         const progress = {}
-        const savedCode = {}
         for (const record of records) {
           progress[record.taskId] = { completed: record.completed, pointsAwarded: record.pointsAwarded, updatedAt: record.updatedAt }
-          if (typeof record.code === 'string' && !editedBeforeLoadRef.current.has(record.taskId)) {
-            savedCode[record.taskId] = record.code
-            writeDraft(user.id, record.taskId, record.code)
-          }
         }
         setProgressByTask(progress)
-        setCodeByTask((current) => ({ ...current, ...savedCode }))
         setLoadState('ready')
         setErrorMessage('')
       })
@@ -238,6 +234,27 @@ export default function WebDevelopment() {
       })
     return () => { mounted = false }
   }, [user.id, updateGamification])
+
+  // Fetches the saved code of the task being opened (once per task). A draft the learner started typing
+  // before it arrived wins, and a failed request leaves the local draft in place.
+  useEffect(() => {
+    const taskId = activeTask.id
+    if (codeLoadedRef.current.has(taskId)) return undefined
+    let active = true
+    fetchHtmlTaskProgress(taskId)
+      .then(({ progress }) => {
+        if (!active) return
+        codeLoadedRef.current.add(taskId)
+        if (typeof progress?.code === 'string' && !editedBeforeLoadRef.current.has(taskId)) {
+          writeDraft(user.id, taskId, progress.code)
+          setCodeByTask((current) => ({ ...current, [taskId]: progress.code }))
+        }
+      })
+      .catch((error) => {
+        if (active) setErrorMessage(getErrorMessage(error, 'Could not load your saved code. Your local draft is still available.'))
+      })
+    return () => { active = false }
+  }, [activeTask.id, user.id])
 
   useEffect(() => {
     const timer = setTimeout(() => setPreview(createPreviewDocument(code)), PREVIEW_DELAY)
@@ -282,7 +299,7 @@ export default function WebDevelopment() {
 
   const changeCode = (value) => {
     editedTasksRef.current.add(activeTask.id)
-    if (loadState === 'loading') editedBeforeLoadRef.current.add(activeTask.id)
+    if (!codeLoadedRef.current.has(activeTask.id)) editedBeforeLoadRef.current.add(activeTask.id)
     editRevisionsRef.current[activeTask.id] = (editRevisionsRef.current[activeTask.id] ?? 0) + 1
     setCodeByTask((current) => ({ ...current, [activeTask.id]: value }))
     writeDraft(user.id, activeTask.id, value)
@@ -392,12 +409,12 @@ export default function WebDevelopment() {
         </Link>
         <span className="hidden h-4 w-px bg-line sm:block" aria-hidden="true" />
         <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-          <h1 className="truncate text-[13px] font-semibold text-fg">{activeTask.title}</h1>
-          <span className="hidden shrink-0 text-xs text-fg-subtle tabular-nums sm:inline">{kind} {position} of {kindList.length}</span>
+          <h1 className="truncate text-[13px] font-medium text-fg">{activeTask.title}</h1>
+          <span className="hidden shrink-0 font-mono text-xs text-fg-subtle tabular-nums sm:inline">{kind} {position} of {kindList.length}</span>
         </div>
         <div className="hidden items-center gap-2 md:flex" aria-label={`${completedCount} of ${HTML_TASKS.length} activities done`}>
           <div className="w-20"><ProgressBar percent={Math.round((completedCount / HTML_TASKS.length) * 100)} label="HTML course completion" /></div>
-          <span className="text-xs text-fg-subtle tabular-nums">{completedCount}/{HTML_TASKS.length}</span>
+          <span className="font-mono text-xs text-fg-subtle tabular-nums">{completedCount}/{HTML_TASKS.length}</span>
         </div>
         <div className="inline-flex overflow-hidden rounded-md border border-line">
           <button
@@ -448,9 +465,9 @@ export default function WebDevelopment() {
         </aside>
 
         <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Workspace">
-          <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3">
+          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface-2 px-3">
             <div className="flex items-center gap-3">
-              <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-xs text-fg">index.html</span>
+              <span className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-xs text-fg">index.html</span>
               <span className="text-xs text-fg-subtle" aria-live="polite">{saveLabel}</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -493,7 +510,7 @@ export default function WebDevelopment() {
               onChange={(ratio) => setPreviewSize(clamp(ratio, 0.2, 0.7))}
             />
             <div className="flex h-72 min-h-0 flex-none flex-col border-t border-line lg:h-auto lg:basis-(--preview) lg:border-t-0" aria-label="Live browser preview">
-              <div className="flex h-8 shrink-0 items-center justify-between border-b border-line bg-surface px-3">
+              <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-2 px-3">
                 <span className="text-xs text-fg-muted">Preview</span>
                 <span className="text-xs text-fg-subtle">Scripts are turned off here</span>
               </div>

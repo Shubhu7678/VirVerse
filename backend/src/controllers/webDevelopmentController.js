@@ -3,6 +3,8 @@ import { HTML_TASK_POINTS, addPoints } from '../services/gamification.js';
 import { logActivity } from '../services/activity.js';
 
 const FIELDS = 'taskId code completed pointsAwarded completedAt createdAt updatedAt';
+// The course overview only needs done / not done, so the list leaves the saved code out.
+const LIST_FIELDS = 'taskId completed pointsAwarded completedAt createdAt updatedAt';
 
 // Pays 20 points for each completed task that has not paid yet. Claiming first and paying after means
 // two requests at once can never pay the same task twice. Also catches up tasks finished before points existed.
@@ -18,10 +20,19 @@ async function awardPendingHtmlPoints(userId) {
 export async function listHtmlProgress(req, res) {
   const reward = await awardPendingHtmlPoints(req.user._id);
   const progress = await WebDevelopmentProgress.find({ user: req.user._id })
-    .select(FIELDS)
+    .select(LIST_FIELDS)
     .lean();
 
   res.json({ progress, reward });
+}
+
+// One task's saved progress including its code, loaded only when that task is opened.
+// `progress` is null when the student has not saved anything for it yet.
+export async function getHtmlProgress(req, res) {
+  const progress = await WebDevelopmentProgress.findOne({ user: req.user._id, taskId: req.params.taskId })
+    .select(FIELDS)
+    .lean();
+  res.json({ progress: progress ?? null });
 }
 
 export async function saveHtmlProgress(req, res) {

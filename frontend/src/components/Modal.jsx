@@ -51,7 +51,7 @@ export default function Modal({ title, onClose, children }) {
         tabIndex={-1}
         className="animate-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-pop outline-none"
       >
-        <h2 className="mb-4 text-lg font-semibold text-fg">{title}</h2>
+        <h2 className="mb-4 text-base font-semibold tracking-tight text-fg">{title}</h2>
         {children}
       </div>
     </div>

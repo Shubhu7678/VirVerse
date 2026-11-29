@@ -22,7 +22,7 @@ export function GuestRoute() {
 function FullPageSpinner() {
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <Spinner className="size-8 text-brand-600" />
+      <Spinner className="size-8 text-fg-muted" />
     </div>
   )
 }

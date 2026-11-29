@@ -1,22 +1,29 @@
-const difficultyStyles = {
-  Easy: 'bg-success-soft text-success',
-  Medium: 'bg-warn-soft text-warn',
-  Hard: 'bg-danger-soft text-danger',
-}
+// Outlined pill with a status dot: green, amber and red carry meaning, grey is neutral.
+const difficultyDot = { Easy: 'bg-success', Medium: 'bg-warn', Hard: 'bg-danger' }
 
 const statusStyles = {
-  completed: ['Completed', 'bg-success-soft text-success'],
-  attempted: ['Attempted', 'bg-warn-soft text-warn'],
-  todo: ['To do', 'bg-surface-2 text-fg-muted'],
+  completed: ['Completed', 'bg-success'],
+  attempted: ['Attempted', 'bg-warn'],
+  todo: ['To do', 'bg-line-strong'],
 }
 
-const base = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium'
+const base = 'inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-px text-xs font-medium text-fg-muted'
 
 export function DifficultyBadge({ level }) {
-  return <span className={`${base} ${difficultyStyles[level] || statusStyles.todo[1]}`}>{level}</span>
+  return (
+    <span className={base}>
+      <span className={`size-1.5 rounded-full ${difficultyDot[level] || 'bg-line-strong'}`} aria-hidden="true" />
+      {level}
+    </span>
+  )
 }
 
 export function StatusBadge({ status }) {
-  const [label, style] = statusStyles[status] || statusStyles.todo
-  return <span className={`${base} ${style}`}>{label}</span>
+  const [label, dot] = statusStyles[status] || statusStyles.todo
+  return (
+    <span className={base}>
+      <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
+      {label}
+    </span>
+  )
 }

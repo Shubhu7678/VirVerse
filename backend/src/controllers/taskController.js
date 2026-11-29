@@ -124,6 +124,39 @@ export async function overview(req, res) {
   res.json(out);
 }
 
+const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
+const SORTERS = {
+  order: (a, b) => a.order - b.order,
+  'order-desc': (a, b) => b.order - a.order,
+  difficulty: (a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.order - b.order,
+  title: (a, b) => a.title.localeCompare(b.title),
+};
+const PAGE_LIMIT_DEFAULT = 12;
+const PAGE_LIMIT_MAX = 50;
+
+// Filters, sorts and slices one page out of a student's (already access-limited) question list.
+// `total` is the size of the filtered list, so the client can render page controls.
+export function pageTasks(tasks, query = {}) {
+  const limit = Math.min(Math.max(Math.floor(Number(query.limit)) || PAGE_LIMIT_DEFAULT, 1), PAGE_LIMIT_MAX);
+  const search = typeof query.search === 'string' ? query.search.trim().toLowerCase() : '';
+  const only = (value) => (typeof value === 'string' && value ? value : null);
+  const difficulty = only(query.difficulty);
+  const status = only(query.status);
+  const topic = only(query.topic);
+  const sorter = SORTERS[query.sort] || SORTERS.order;
+
+  const matches = tasks
+    .filter((t) => (!search || t.title.toLowerCase().includes(search))
+      && (!difficulty || t.difficulty === difficulty)
+      && (!status || t.status === status)
+      && (!topic || t.category === topic))
+    .sort(sorter);
+
+  const pages = Math.max(Math.ceil(matches.length / limit), 1);
+  const page = Math.min(Math.max(Math.floor(Number(query.page)) || 1, 1), pages);
+  return { tasks: matches.slice((page - 1) * limit, page * limit), page, limit, total: matches.length };
+}
+
 export async function listTasks(req, res) {
   const language = req.query.language || 'c';
   if (!LANGUAGES.includes(language)) {
@@ -141,12 +174,16 @@ export async function listTasks(req, res) {
   const resumeTask = typeof req.query.resumeSlug === 'string'
     ? withStatus.find((t) => t.slug === req.query.resumeSlug && t.status !== 'completed')
     : null;
+  // ?page=<n> switches to paged mode: filters (search, difficulty, status, topic), sort and limit
+  // are applied here and only that page of questions is returned, plus `total` for the filtered list.
+  const paged = !summaryOnly && req.query.page !== undefined;
   const tasksOut = summaryOnly
     ? undefined
     : onlyCategory ? withStatus.filter((t) => t.category === onlyCategory) : withStatus;
+  const pageOut = paged ? pageTasks(tasksOut, req.query) : null;
 
   res.json({
-    ...(tasksOut && { tasks: tasksOut }),
+    ...(pageOut ? pageOut : tasksOut && { tasks: tasksOut }),
     ...(resumeTask && { resumeTask: { slug: resumeTask.slug, title: resumeTask.title, category: resumeTask.category } }),
     categories,
     stats: statsOf(withStatus, completed),

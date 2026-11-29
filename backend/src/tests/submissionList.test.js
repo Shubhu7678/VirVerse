@@ -63,3 +63,49 @@ test('the submissions list includes finished HTML tasks, newest first', async ()
     WebDevelopmentProgress.find = original.htmlFind;
   }
 })
+
+test('paged submissions merge both sources, slice the requested page and report the total', async () => {
+  const userId = new mongoose.Types.ObjectId();
+  const original = {
+    find: Submission.find, count: Submission.countDocuments,
+    htmlFind: WebDevelopmentProgress.find, htmlCount: WebDevelopmentProgress.countDocuments,
+  };
+  const limits = {};
+  const code = Array.from({ length: 5 }, (_, i) => ({
+    _id: `s${i}`, status: 'Accepted', passedCount: 1, totalCount: 1,
+    createdAt: new Date(Date.UTC(2026, 9, 20 - i * 2)),
+    task: { title: `Q${i}`, slug: `q${i}`, difficulty: 'Easy', category: 'basics', language: 'c' },
+  }));
+  const html = Array.from({ length: 3 }, (_, i) => ({
+    _id: `h${i}`, taskId: 'html-01-first-page', updatedAt: new Date(Date.UTC(2026, 9, 19 - i * 2)),
+  }));
+  const chain = (rows, name) => ({
+    sort() { return this },
+    select() { return this },
+    populate() { return this },
+    limit(n) { limits[name] = n; return this },
+    async lean() { return rows },
+  });
+  Submission.find = () => chain(code, 'code');
+  WebDevelopmentProgress.find = () => chain(html, 'html');
+  Submission.countDocuments = async () => 5;
+  WebDevelopmentProgress.countDocuments = async () => 3;
+
+  try {
+    let body;
+    await listSubmissions({ query: { page: '2', limit: '3' }, user: { _id: userId } }, { json: (v) => { body = v } });
+    // Page 2 of size 3 needs the first 6 of each source, then keeps entries 4 to 6 of the merged list.
+    assert.deepEqual(limits, { code: 6, html: 6 });
+    assert.equal(body.total, 8);
+    assert.equal(body.page, 2);
+    assert.equal(body.limit, 3);
+    assert.deepEqual(body.submissions.map((e) => e.id), ['h1', 's2', 'h2']);
+    const dates = body.submissions.map((e) => new Date(e.createdAt).getTime());
+    assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
+  } finally {
+    Submission.find = original.find;
+    Submission.countDocuments = original.count;
+    WebDevelopmentProgress.find = original.htmlFind;
+    WebDevelopmentProgress.countDocuments = original.htmlCount;
+  }
+})

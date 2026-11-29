@@ -6,7 +6,7 @@ export default function Input({ label, id, error, type = 'text', ...props }) {
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-fg">
         {label}
       </label>
       <div className="relative">
@@ -15,8 +15,8 @@ export default function Input({ label, id, error, type = 'text', ...props }) {
           type={isPassword && show ? 'text' : type}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`block h-10 w-full rounded-control border bg-surface px-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle focus:border-accent focus:ring-2 focus:ring-accent/30 ${
-            error ? 'border-danger' : 'border-line-strong'
+          className={`block h-9 w-full rounded-md border bg-surface px-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus:border-fg ${
+            error ? 'border-danger' : 'border-line'
           } ${isPassword ? 'pr-16' : ''}`}
           {...props}
         />

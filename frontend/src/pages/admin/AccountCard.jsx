@@ -7,7 +7,7 @@ import Modal from '../../components/Modal'
 import { useToast } from '../../components/ui/Toast'
 
 const btn = 'inline-flex h-9 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-medium text-fg transition-colors hover:bg-surface-2 disabled:opacity-50'
-const field = 'h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30'
+const field = 'h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-fg outline-none transition-colors hover:border-line-strong focus:border-fg'
 
 function Row({ title, text, children }) {
   return (

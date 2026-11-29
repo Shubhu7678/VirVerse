@@ -1,16 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Check, ChevronDown, Copy, Lock, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Lock, Search } from 'lucide-react'
 import { fetchGuide, fetchGuideLesson } from '../api/guides'
 import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock } from '../components/States'
-import ProgressBar from '../components/ProgressBar'
-import Icon, { icons } from '../components/Icon'
+import { buttonClasses } from '../components/buttonStyles'
 import { HighlightedCode } from '../components/ide/ConceptSection'
 import '../components/ide/documentation.css'
 
 const LANGUAGE = 'python'
 const lessonPath = (slug) => `/python/guide/${slug}`
+
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+
+function Progress({ percent, label }) {
+  return (
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={label} className="h-1 w-full overflow-hidden rounded-full bg-inset">
+      <div className="h-full rounded-full bg-fg" style={{ width: `${percent}%` }} />
+    </div>
+  )
+}
+
+const sectionLabel = 'text-xs font-medium text-fg-subtle'
 
 function groupBySection(lessons) {
   const groups = []
@@ -24,10 +36,10 @@ function groupBySection(lessons) {
 
 function Marker({ lesson }) {
   const tone = lesson.solved
-    ? 'border-success bg-success-soft text-success'
-    : lesson.locked ? 'border-line text-fg-subtle' : 'border-line-strong text-fg-muted'
+    ? 'border-success/40 bg-success-soft text-success'
+    : lesson.locked ? 'border-line bg-surface-2 text-fg-subtle' : 'border-line bg-surface-2 text-fg-muted'
   return (
-    <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg border font-mono text-xs ${tone}`}>
+    <span className={`flex size-8 shrink-0 items-center justify-center rounded-md border font-mono text-xs ${tone}`}>
       {lesson.solved ? <Check className="size-4" aria-hidden="true" /> : lesson.locked ? <Lock className="size-3.5" aria-hidden="true" /> : String(lesson.n).padStart(2, '0')}
     </span>
   )
@@ -38,23 +50,23 @@ function LessonRow({ lesson }) {
     <>
       <Marker lesson={lesson} />
       <div className="min-w-0 flex-1">
-        <h4 className="font-semibold text-fg">{lesson.title}</h4>
-        <p className="mt-0.5 truncate text-sm text-fg-muted">{lesson.summary}</p>
+        <h4 className="text-sm font-medium text-fg">{lesson.title}</h4>
+        <p className="mt-0.5 truncate text-[13px] text-fg-subtle">{lesson.summary}</p>
       </div>
       {lesson.locked ? (
         <span className="shrink-0 text-xs text-fg-subtle">Locked</span>
       ) : (
-        <span className="hidden shrink-0 text-xs text-fg-subtle sm:block">{lesson.minutes} min</span>
+        <span className={`hidden shrink-0 text-xs text-fg-subtle sm:block ${mono}`}>{lesson.minutes} min</span>
       )}
     </>
   )
   if (lesson.locked) {
-    return <div className="flex items-center gap-4 border-b border-line px-4 py-3.5 opacity-70 last:border-b-0" aria-disabled="true">{body}</div>
+    return <div className="flex items-center gap-4 border-b border-line px-4 py-3 opacity-70 last:border-b-0" aria-disabled="true">{body}</div>
   }
   return (
-    <Link to={lessonPath(lesson.slug)} className="group flex items-center gap-4 border-b border-line px-4 py-3.5 transition-colors last:border-b-0 hover:bg-surface-2">
+    <Link to={lessonPath(lesson.slug)} className="group flex items-center gap-4 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-surface-2">
       {body}
-      <Icon d={icons.arrow} className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
+      <ArrowRight className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
     </Link>
   )
 }
@@ -63,18 +75,18 @@ function Section({ group, open, onToggle }) {
   const done = group.lessons.filter((l) => l.solved).length
   const allLocked = group.lessons.every((l) => l.locked)
   return (
-    <section aria-label={group.name} className="overflow-hidden rounded-card border border-line bg-surface">
+    <section aria-label={group.name} className={`overflow-hidden ${panel}`}>
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-2">
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 font-semibold text-fg">
+          <span className="flex items-center gap-2 text-sm font-medium text-fg">
             {allLocked && <Lock className="size-3.5 text-fg-subtle" aria-hidden="true" />}
             {group.name}
           </span>
           <span className="text-xs text-fg-subtle">{group.lessons.length} lessons · {group.lessons[0].n}–{group.lessons.at(-1).n}</span>
         </span>
         <span className="w-24 shrink-0">
-          <span className="mb-1 block text-right text-xs tabular-nums text-fg-muted">{done}/{group.lessons.length}</span>
-          <ProgressBar percent={Math.round((done / group.lessons.length) * 100)} label={`${group.name} progress`} />
+          <span className={`mb-1.5 block text-right text-xs text-fg-subtle ${mono}`}>{done}/{group.lessons.length}</span>
+          <Progress percent={Math.round((done / group.lessons.length) * 100)} label={`${group.name} progress`} />
         </span>
         <ChevronDown className={`size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
@@ -111,26 +123,26 @@ export function PythonGuideIndex() {
     <div className="mx-auto max-w-3xl space-y-8">
       <header className="space-y-5">
         <div>
-          <p className="text-sm text-fg-subtle">Python · Beginner guide</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">Learn Python from zero</h2>
-          <p className="mt-1 text-fg-muted">{lessons.length} short lessons for people who have never written code. Read a lesson, check yourself, then solve the question that goes with it.</p>
+          <p className={sectionLabel}>Python · Beginner guide</p>
+          <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">Learn Python from zero</h2>
+          <p className="mt-1 text-sm text-fg-muted">{lessons.length} short lessons for people who have never written code. Read a lesson, check yourself, then solve the question that goes with it.</p>
         </div>
-        <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-center">
+        <div className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center ${panel}`}>
           <div className="min-w-0 flex-1">
-            <div className="mb-2 flex items-baseline justify-between text-sm">
-              <span className="text-fg-muted tabular-nums">{solved} of {open.length} available lessons practised</span>
-              <span className="font-medium text-fg tabular-nums">{percent}%</span>
+            <div className={`mb-2 flex items-baseline justify-between text-xs ${mono}`}>
+              <span className="text-fg-subtle">{solved} of {open.length} available lessons practised</span>
+              <span className="font-medium text-fg">{percent}%</span>
             </div>
-            <ProgressBar percent={percent} label="Guide progress" />
+            <Progress percent={percent} label="Guide progress" />
           </div>
           {next && (
-            <Link to={lessonPath(next.slug)} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-cta px-5 py-2.5 text-sm font-semibold text-cta-fg transition-colors hover:bg-cta-hover">
-              {solved === 0 ? 'Start lesson 1' : solved === open.length ? 'Review lesson 1' : `Continue: lesson ${next.n}`} <Icon d={icons.arrow} className="size-4" />
+            <Link to={lessonPath(next.slug)} className={buttonClasses({ className: 'shrink-0' })}>
+              {solved === 0 ? 'Start lesson 1' : solved === open.length ? 'Review lesson 1' : `Continue: lesson ${next.n}`} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           )}
         </div>
         {lockedCount > 0 && (
-          <p className="flex items-start gap-2 rounded-card border border-line bg-surface-2 p-3 text-sm text-fg-muted">
+          <p className="flex items-start gap-2 rounded-md border border-line bg-surface-2 p-3 text-[13px] text-fg-muted">
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span><strong className="font-medium text-fg">{open.length} lessons are open.</strong> The other {lockedCount} unlock together with the Python questions. Ask your admin to unlock Python.</span>
           </p>
@@ -143,7 +155,7 @@ export function PythonGuideIndex() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search lessons, for example “remainder”"
-            className="h-10 w-full rounded-control border border-line-strong bg-surface pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle"
+            className="h-9 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-sm text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
           />
         </label>
       </header>
@@ -170,7 +182,7 @@ function CopyButton({ text }) {
     }
   }
   return (
-    <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg" aria-label="Copy code">
+    <button type="button" onClick={copy} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs text-fg-muted transition-colors hover:bg-surface hover:text-fg" aria-label="Copy code">
       {copied ? <Check className="size-3.5 text-success" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
       {copied ? 'Copied' : 'Copy'}
     </button>
@@ -180,26 +192,26 @@ function CopyButton({ text }) {
 function Step({ step, index }) {
   return (
     <li className="space-y-3">
-      <h3 className="flex items-center gap-3 text-lg font-semibold text-fg">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line-strong font-mono text-xs text-fg-subtle">{index + 1}</span>
+      <h3 className="flex items-center gap-3 text-base font-semibold tracking-tight text-fg">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 font-mono text-xs text-fg-muted">{index + 1}</span>
         {step.title}
       </h3>
-      <p className="leading-relaxed text-fg-muted">{step.text}</p>
-      <div className="overflow-hidden rounded-card border border-line bg-bg">
-        <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
-          <span className="font-mono text-xs text-fg-subtle">Python</span>
+      <p className="text-sm leading-relaxed text-fg-muted">{step.text}</p>
+      <div className="overflow-hidden rounded-md border border-line bg-bg">
+        <div className="flex items-center justify-between border-b border-line bg-surface-2 px-3 py-1">
+          <span className="font-mono text-xs text-fg-subtle">main.py</span>
           <CopyButton text={step.code} />
         </div>
         <pre className="overflow-x-auto p-3 font-mono text-sm leading-6 text-fg"><HighlightedCode code={step.code} language="python" /></pre>
         <div className="grid divide-y divide-line border-t border-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           {step.input !== undefined && (
             <div className="p-3">
-              <p className="mb-1.5 text-xs font-medium text-fg-subtle">You type</p>
+              <p className={`mb-1.5 ${sectionLabel}`}>You type</p>
               <pre className="whitespace-pre-wrap font-mono text-sm text-fg">{step.input}</pre>
             </div>
           )}
           <div className={`p-3 ${step.input === undefined ? 'sm:col-span-2' : ''}`}>
-            <p className="mb-1.5 text-xs font-medium text-fg-subtle">What you see</p>
+            <p className={`mb-1.5 ${sectionLabel}`}>What you see</p>
             <pre className="whitespace-pre-wrap font-mono text-sm text-success">{step.output || '(nothing is shown yet)'}</pre>
           </div>
         </div>
@@ -213,17 +225,17 @@ function QuickCheck({ check }) {
   const answered = picked !== null
   const correct = picked === check.answer
   return (
-    <section aria-labelledby="check-heading" className="rounded-card border border-line bg-surface p-5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">Quick check</p>
-      <h3 id="check-heading" className="mt-1 font-semibold text-fg">{check.question}</h3>
+    <section aria-labelledby="check-heading" className={`p-5 ${panel}`}>
+      <p className={sectionLabel}>Quick check</p>
+      <h3 id="check-heading" className="mt-1 text-sm font-medium text-fg">{check.question}</h3>
       <div className="mt-4 grid gap-2" role="radiogroup" aria-labelledby="check-heading">
         {check.options.map((option, i) => {
           const chosen = picked === i
           const tone = !answered
-            ? 'border-line-strong hover:bg-surface-2'
+            ? 'border-line hover:border-line-strong hover:bg-surface-2'
             : i === check.answer ? 'border-success bg-success-soft text-fg' : chosen ? 'border-danger bg-danger-soft text-fg' : 'border-line text-fg-muted'
           return (
-            <button key={option} type="button" role="radio" aria-checked={chosen} disabled={answered && correct} onClick={() => setPicked(i)} className={`flex items-center gap-3 rounded-control border px-3.5 py-2.5 text-left text-sm transition-colors ${tone}`}>
+            <button key={option} type="button" role="radio" aria-checked={chosen} disabled={answered && correct} onClick={() => setPicked(i)} className={`flex items-center gap-3 rounded-md border px-3.5 py-2.5 text-left text-[13px] transition-colors ${tone}`}>
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">{answered && i === check.answer ? '✓' : String.fromCharCode(65 + i)}</span>
               {option}
             </button>
@@ -233,7 +245,7 @@ function QuickCheck({ check }) {
       {answered && (
         <p role="status" className={`mt-3 text-sm ${correct ? 'text-success' : 'text-danger'}`}>
           {correct ? 'Correct. ' : 'Not quite. '}<span className="text-fg-muted">{check.explain}</span>
-          {!correct && <button type="button" onClick={() => setPicked(null)} className="ml-2 font-medium text-accent-text hover:underline">Try again</button>}
+          {!correct && <button type="button" onClick={() => setPicked(null)} className="ml-2 font-medium text-fg underline-offset-2 hover:underline">Try again</button>}
         </p>
       )}
     </section>
@@ -250,7 +262,7 @@ function Contents({ lessons, current }) {
         const open = toggled[group.name] ?? group.name === currentSection
         return (
           <div key={group.name}>
-            <button type="button" aria-expanded={open} onClick={() => setToggled((t) => ({ ...t, [group.name]: !open }))} className="flex w-full items-center justify-between rounded-control px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-fg-subtle transition-colors hover:text-fg">
+            <button type="button" aria-expanded={open} onClick={() => setToggled((t) => ({ ...t, [group.name]: !open }))} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-fg-subtle transition-colors hover:text-fg">
               <span className="truncate">{group.name}</span>
               <ChevronDown className={`size-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
@@ -264,7 +276,7 @@ function Contents({ lessons, current }) {
                         <span className="truncate">{lesson.title}</span>
                       </span>
                     ) : (
-                      <NavLink to={lessonPath(lesson.slug)} aria-current={lesson.slug === current ? 'page' : undefined} className={`flex items-center gap-2 rounded-control px-2 py-1.5 transition-colors ${lesson.slug === current ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}>
+                      <NavLink to={lessonPath(lesson.slug)} aria-current={lesson.slug === current ? 'page' : undefined} className={`flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors ${lesson.slug === current ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}>
                         <span className="w-5 shrink-0 text-center font-mono text-xs text-fg-subtle">
                           {lesson.solved ? <Check className="mx-auto size-3.5 text-success" aria-label="Practised" /> : lesson.n}
                         </span>
@@ -284,11 +296,11 @@ function Contents({ lessons, current }) {
 
 function LockedLesson({ lesson }) {
   return (
-    <div className="mx-auto max-w-xl rounded-card border border-dashed border-line-strong p-10 text-center">
+    <div className="mx-auto max-w-xl rounded-md border border-dashed border-line-strong p-10 text-center">
       <Lock className="mx-auto size-8 text-fg-subtle" aria-hidden="true" />
-      <h2 className="mt-4 text-xl font-semibold text-fg">Lesson {lesson.n} is locked</h2>
-      <p className="mt-2 text-fg-muted">“{lesson.title}” opens together with the Python questions. Ask your admin to unlock Python for you.</p>
-      <Link to="/python/guide" className="mt-6 inline-block text-sm font-medium text-accent-text hover:underline">Back to the lessons</Link>
+      <h2 className="mt-4 text-lg font-semibold tracking-tight text-fg">Lesson {lesson.n} is locked</h2>
+      <p className="mt-2 text-sm text-fg-muted">“{lesson.title}” opens together with the Python questions. Ask your admin to unlock Python for you.</p>
+      <Link to="/python/guide" className="mt-6 inline-block text-[13px] font-medium text-fg underline-offset-2 hover:underline">Back to the lessons</Link>
     </div>
   )
 }
@@ -311,8 +323,8 @@ export function PythonGuideLesson() {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="hidden lg:block">
         <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2">
-          <Link to="/python/guide" className="mb-4 inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
-            <Icon d={icons.back} className="size-4" /> All lessons
+          <Link to="/python/guide" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-fg-muted transition-colors hover:text-fg">
+            <ArrowLeft className="size-4" aria-hidden="true" /> All lessons
           </Link>
           {list.data && <Contents lessons={list.data.lessons} current={slug} />}
         </div>
@@ -322,7 +334,7 @@ export function PythonGuideLesson() {
         {list.data && (
           <label className="mb-6 block lg:hidden">
             <span className="mb-1 block text-xs text-fg-subtle">Jump to a lesson</span>
-            <select value={slug} onChange={(e) => navigate(lessonPath(e.target.value))} className="h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-sm text-fg">
+            <select value={slug} onChange={(e) => navigate(lessonPath(e.target.value))} className="h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-fg outline-none focus-visible:border-fg">
               {list.data.lessons.map((l) => <option key={l.slug} value={l.slug} disabled={l.locked}>{l.n}. {l.title}{l.locked ? ' (locked)' : ''}</option>)}
             </select>
           </label>
@@ -337,7 +349,7 @@ export function PythonGuideLesson() {
 }
 
 function NavLinkCard({ lesson, direction }) {
-  const label = direction === 'prev' ? '← Previous' : 'Next →'
+  const label = direction === 'prev' ? 'Previous' : 'Next'
   const align = direction === 'prev' ? 'text-left' : 'text-right sm:ml-auto'
   if (!lesson) return <span />
   if (lesson.locked) {
@@ -351,7 +363,7 @@ function NavLinkCard({ lesson, direction }) {
   return (
     <Link to={lessonPath(lesson.slug)} className={`group block max-w-xs ${align}`}>
       <span className="block text-xs text-fg-subtle">{label}</span>
-      <span className="text-sm font-medium text-fg group-hover:text-accent-text">{lesson.title}</span>
+      <span className="text-sm font-medium text-fg group-hover:underline">{lesson.title}</span>
     </Link>
   )
 }
@@ -362,14 +374,14 @@ function Lesson({ data, lessons }) {
   return (
     <article className="max-w-3xl space-y-8">
       <div>
-        <Link to="/python/guide" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg lg:hidden">
-          <Icon d={icons.back} className="size-4" /> All lessons
+        <Link to="/python/guide" className="inline-flex items-center gap-1.5 text-[13px] text-fg-muted hover:text-fg lg:hidden">
+          <ArrowLeft className="size-4" aria-hidden="true" /> All lessons
         </Link>
-        <p className="mt-4 text-sm text-fg-subtle lg:mt-0">{lesson.section} · Lesson {lesson.n} of {lesson.total} · {lesson.minutes} min</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{lesson.title}</h2>
-        <div className="mt-4 rounded-card border border-line bg-surface-2 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">In plain words</p>
-          <p className="mt-1.5 leading-relaxed text-fg">{lesson.intro}</p>
+        <p className={`mt-4 text-xs text-fg-subtle lg:mt-0 ${mono}`}>{lesson.section} · Lesson {lesson.n} of {lesson.total} · {lesson.minutes} min</p>
+        <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">{lesson.title}</h2>
+        <div className="mt-4 rounded-md border border-line bg-surface-2 p-4">
+          <p className={sectionLabel}>In plain words</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg">{lesson.intro}</p>
         </div>
       </div>
 
@@ -380,15 +392,15 @@ function Lesson({ data, lessons }) {
       {lesson.check && <QuickCheck key={lesson.slug} check={lesson.check} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-card border border-line bg-surface p-5">
-          <h3 className="font-semibold text-fg">Common mistakes</h3>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-fg-muted">
+        <section className={`p-5 ${panel}`}>
+          <h3 className="text-sm font-medium text-fg">Common mistakes</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-[13px] leading-relaxed text-fg-muted">
             {lesson.mistakes.map((m) => <li key={m}>{m}</li>)}
           </ul>
         </section>
-        <section className="rounded-card border border-line bg-surface p-5">
-          <h3 className="font-semibold text-fg">Remember</h3>
-          <ul className="mt-3 space-y-2 text-sm text-fg-muted">
+        <section className={`p-5 ${panel}`}>
+          <h3 className="text-sm font-medium text-fg">Remember</h3>
+          <ul className="mt-3 space-y-2 text-[13px] text-fg-muted">
             {lesson.recap.map((r) => (
               <li key={r} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{r}</li>
             ))}
@@ -396,13 +408,13 @@ function Lesson({ data, lessons }) {
         </section>
       </div>
 
-      <section data-tour="guide-practice" className="flex flex-col gap-4 rounded-card border border-accent-border bg-accent-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+      <section data-tour="guide-practice" className={`flex flex-col gap-4 bg-surface-2 p-5 sm:flex-row sm:items-center sm:justify-between ${panel}`}>
         <div>
-          <p className="text-sm font-medium text-accent-text">Your turn</p>
-          <p className="mt-1 text-fg">Now practise this in a real question.</p>
+          <p className="text-sm font-medium text-fg">Your turn</p>
+          <p className="mt-1 text-[13px] text-fg-muted">Now practise this in a real question.</p>
         </div>
-        <Link to={`/python/tasks/${lesson.question}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-cta px-5 py-2.5 text-sm font-semibold text-cta-fg transition-colors hover:bg-cta-hover">
-          Solve question {lesson.n} <Icon d={icons.arrow} className="size-4" />
+        <Link to={`/python/tasks/${lesson.question}`} className={buttonClasses()}>
+          Solve question {lesson.n} <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </section>
 

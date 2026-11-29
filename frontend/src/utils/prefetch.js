@@ -1,6 +1,6 @@
 import { prefetch } from '../hooks/useAsync'
 import { fetchOverview } from '../api/tasks'
-import { fetchSubmissions } from '../api/execute'
+import { fetchSubmissionPage, fetchSubmissions } from '../api/execute'
 
 const done = new Set()
 const once = (name, fn) => {
@@ -15,7 +15,7 @@ export function prefetchRoute(path = '') {
     prefetch('overview', fetchOverview)
     prefetch('recent-submissions-5', () => fetchSubmissions(5))
   } else if (path === '/submissions') {
-    prefetch('submissions', fetchSubmissions)
+    prefetch('submissions-page-1', () => fetchSubmissionPage({ page: 1, limit: 15 }))
   } else if (path === '/python/guide') {
     once('guide', () => import('../pages/PythonGuide'))
   } else if (path.endsWith('/playground')) {

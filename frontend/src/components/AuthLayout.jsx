@@ -29,9 +29,9 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <div className="w-full max-w-md">
           <Logo className="mb-8 lg:hidden" />
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-fg-subtle">{subtitle}</p>
           <div className="mt-8">{children}</div>
-          <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
+          <p className="mt-6 text-center text-sm text-fg-subtle">{footer}</p>
         </div>
       </main>
     </div>

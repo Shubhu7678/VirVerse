@@ -17,15 +17,18 @@ export default function useInteractiveRun() {
   const completeRef = useRef(false)
   const connectingRef = useRef(false)
   const sequenceRef = useRef(0)
+  // Input lines given before the run; sent in order as soon as the program has started.
+  const queuedInputRef = useRef([])
 
   useEffect(() => () => {
     sequenceRef.current += 1
     socketRef.current?.close()
   }, [])
 
-  const execute = useCallback(({ code }) => {
+  const execute = useCallback(({ code, inputs = [] }) => {
     if (connectingRef.current || (socketRef.current && socketRef.current.readyState < WebSocket.CLOSING)) return
 
+    queuedInputRef.current = inputs
     completeRef.current = false
     connectingRef.current = true
     setRun({ ...emptyRun(), running: true })
@@ -102,7 +105,15 @@ export default function useInteractiveRun() {
             ...(message.ok ? {} : { result: { status: 'Compilation Error', compileOutput: message.output } }),
           }))
         } else if (message.type === 'ready') {
-          setRun((current) => ({ ...current, ready: true }))
+          const queued = queuedInputRef.current
+          queuedInputRef.current = []
+          for (const line of queued) socket.send(JSON.stringify({ type: 'input', data: line }))
+          setRun((current) => ({
+            ...current,
+            ready: true,
+            // Show the values that were typed ahead, like a terminal would echo them.
+            events: queued.length ? [...current.events, ...queued.map((line) => ({ stream: 'stdin', data: `${line}\n` }))] : current.events,
+          }))
         } else if (message.type === 'output') {
           setRun((current) => ({
             ...current,

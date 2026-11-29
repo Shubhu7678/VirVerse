@@ -4,9 +4,8 @@ import { fetchOverview } from '../api/tasks'
 import { fetchSubmissionActivity, fetchSubmissions } from '../api/execute'
 import useAsync from '../hooks/useAsync'
 import { EmptyState, ErrorBlock } from '../components/States'
-import Icon, { icons } from '../components/Icon'
-import Card from '../components/ui/Card'
-import ProgressBar from '../components/ProgressBar'
+import { ArrowRight } from 'lucide-react'
+import Avatar from '../components/ui/Avatar'
 import { buttonClasses } from '../components/buttonStyles'
 import { submissionView } from '../utils/submissionView'
 
@@ -18,13 +17,25 @@ const LANGUAGES = [
   ['python', 'Python'],
 ]
 
-const verdictTone = {
-  Accepted: 'bg-success-soft text-success',
-  'Wrong Answer': 'bg-danger-soft text-danger',
-  'Compilation Error': 'bg-warn-soft text-warn',
-  'Runtime Error': 'bg-danger-soft text-danger',
-  'Time Limit Exceeded': 'bg-warn-soft text-warn',
-  Completed: 'bg-success-soft text-success',
+const mono = 'font-mono tabular-nums'
+const panel = 'rounded-md border border-line bg-surface'
+
+// Dot colour per verdict; anything unlisted is neutral.
+const verdictDot = {
+  Accepted: 'bg-success',
+  Completed: 'bg-success',
+  'Wrong Answer': 'bg-danger',
+  'Runtime Error': 'bg-danger',
+  'Compilation Error': 'bg-warn',
+  'Time Limit Exceeded': 'bg-warn',
+}
+
+function Progress({ percent, label }) {
+  return (
+    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={label} className="h-1 w-full overflow-hidden rounded-full bg-inset">
+      <div className="h-full rounded-full bg-fg" style={{ width: `${percent}%` }} />
+    </div>
+  )
 }
 
 function getActivitySummary(asOf, activity) {
@@ -87,12 +98,12 @@ function ActivityHeatmap({ asOf, activity }) {
   }).format(date)
 
   return (
-    <Card as="section" aria-label="Learning activity">
+    <section aria-label="Learning activity" className={`p-5 ${panel}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-lg font-semibold text-fg">
-          {yearTotal} submission{yearTotal === 1 ? '' : 's'} <span className="font-normal text-fg-muted">in the last year</span>
+        <h2 className="text-sm font-medium text-fg">
+          <span className={mono}>{yearTotal}</span> submission{yearTotal === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span>
         </h2>
-        <p className="text-sm text-fg-subtle tabular-nums">{activeDays} active day{activeDays === 1 ? '' : 's'}</p>
+        <p className={`text-xs text-fg-subtle ${mono}`}>{activeDays} active day{activeDays === 1 ? '' : 's'}</p>
       </div>
       <div className="mt-4 overflow-x-auto pb-1" role="region" aria-label="Submission activity over the last year" tabIndex={0}>
         <div className="min-w-[720px]">
@@ -115,7 +126,7 @@ function ActivityHeatmap({ asOf, activity }) {
                       role="img"
                       title={inRange ? `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}` : undefined}
                       aria-label={inRange ? `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}` : undefined}
-                      className={`size-3 rounded-[3px] ${inRange ? levelClass(count) : 'invisible'}`}
+                      className={`size-3 rounded-[2px] ${inRange ? levelClass(count) : 'invisible'}`}
                     />
                   ))}
                 </div>
@@ -125,21 +136,21 @@ function ActivityHeatmap({ asOf, activity }) {
           <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
             <span className="mr-1">Less</span>
             {[0, 1, 2, 3, 4].map((count) => (
-              <span key={count} aria-hidden="true" className={`size-3 rounded-[3px] ${levelClass(count)}`} />
+              <span key={count} aria-hidden="true" className={`size-3 rounded-[2px] ${levelClass(count)}`} />
             ))}
             <span className="ml-1">More</span>
           </div>
         </div>
       </div>
-    </Card>
+    </section>
   )
 }
 
 function Stat({ label, value, detail }) {
   return (
     <div className="bg-surface px-5 py-4">
-      <p className="text-sm text-fg-subtle">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-fg tabular-nums">{value}</p>
+      <p className="text-xs text-fg-subtle">{label}</p>
+      <p className={`mt-1.5 text-2xl font-semibold tracking-tighter text-fg ${mono}`}>{value}</p>
       <p className="mt-0.5 text-xs text-fg-subtle">{detail}</p>
     </div>
   )
@@ -149,9 +160,9 @@ function RecentSubmissions({ data, loading, error }) {
   return (
     <section aria-label="Recent submissions" className="min-w-0">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-fg">Recent submissions</h2>
-        <Link to="/submissions" className="inline-flex items-center gap-1 text-sm text-accent-text hover:underline">
-          View all <Icon d={icons.arrow} className="size-3.5" />
+        <h2 className="text-sm font-medium text-fg">Recent submissions</h2>
+        <Link to="/submissions" className="inline-flex items-center gap-1 text-[13px] text-fg-muted transition-colors hover:text-fg">
+          View all <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
       <div className="mt-3">
@@ -162,23 +173,26 @@ function RecentSubmissions({ data, loading, error }) {
         ) : !data?.length ? (
           <EmptyState title="No submissions yet" text="Solve a question and your latest attempts will show up here.">
             <Link to="/tasks" className={buttonClasses({ variant: 'secondary' })}>
-              Browse questions <Icon d={icons.arrow} className="size-4" />
+              Browse questions <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </EmptyState>
         ) : (
-          <Card padded={false} className="divide-y divide-line">
+          <div className={`divide-y divide-line overflow-hidden ${panel}`}>
             {data.map((s) => (
-              <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
-                <Link to={submissionView(s).to} className="min-w-0 flex-1 basis-40 truncate font-medium text-fg hover:text-accent-text">
+              <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors hover:bg-surface-2">
+                <Link to={submissionView(s).to} className="min-w-0 flex-1 basis-40 truncate text-sm font-medium text-fg hover:underline">
                   {submissionView(s).title}
                 </Link>
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${verdictTone[s.status] || 'bg-surface-2 text-fg-muted'}`}>{s.status}</span>
-                <time dateTime={s.createdAt} className="text-xs text-fg-subtle tabular-nums">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
+                  <span className={`size-1.5 shrink-0 rounded-full ${verdictDot[s.status] || 'bg-line-strong'}`} aria-hidden="true" />
+                  {s.status}
+                </span>
+                <time dateTime={s.createdAt} className={`text-xs text-fg-subtle ${mono}`}>
                   {new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                 </time>
               </div>
             ))}
-          </Card>
+          </div>
         )}
       </div>
     </section>
@@ -188,20 +202,21 @@ function RecentSubmissions({ data, loading, error }) {
 function AccessCard({ unlocked }) {
   return (
     <section data-tour="profile-access" aria-label="Your access" className="min-w-0">
-      <h2 className="text-lg font-semibold text-fg">Your access</h2>
-      <Card padded={false} className="mt-3 divide-y divide-line">
+      <h2 className="text-sm font-medium text-fg">Your access</h2>
+      <div className={`mt-3 divide-y divide-line overflow-hidden ${panel}`}>
         {LANGUAGES.map(([key, label]) => {
           const on = unlocked.includes(key)
           return (
             <div key={key} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="font-medium text-fg">{label}</span>
-              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${on ? 'bg-success-soft text-success' : 'bg-surface-2 text-fg-muted'}`}>
+              <span className="text-sm font-medium text-fg">{label}</span>
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
+                <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
                 {on ? 'Fully unlocked' : 'First 10 free'}
               </span>
             </div>
           )
         })}
-      </Card>
+      </div>
       <p className="mt-2 text-xs text-fg-subtle">Your admin can unlock the rest of a language for you.</p>
     </section>
   )
@@ -218,7 +233,6 @@ export default function Profile() {
   const submissionsState = useAsync(() => fetchSubmissions(5), 'recent-submissions-5')
 
   const name = user?.name?.trim() || 'Learner'
-  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const joinedDate = user?.createdAt ? new Date(user.createdAt) : null
   const joined = joinedDate && !Number.isNaN(joinedDate.getTime())
     ? joinedDate.toLocaleDateString(undefined, { dateStyle: 'long' })
@@ -234,55 +248,53 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Card as="section" aria-label="Account" className="!p-0 overflow-hidden">
+      <section aria-label="Account" className={`overflow-hidden ${panel}`}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full border border-accent-border bg-accent-soft text-xl font-semibold text-accent-text" aria-hidden="true">
-            {initials}
-          </span>
+          <Avatar name={name} className="size-16 text-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="break-words text-2xl font-semibold tracking-tight text-fg">{name}</h1>
-              <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-fg-muted">{roleLabel}</span>
+              <h1 className="break-words text-2xl font-semibold tracking-tighter text-fg">{name}</h1>
+              <span className="rounded-full border border-line px-2 py-px text-xs text-fg-muted">{roleLabel}</span>
             </div>
             <p className="mt-1 break-all text-sm text-fg-muted">{user?.email}</p>
-            {joined && <p className="mt-0.5 text-sm text-fg-subtle">Joined {joined}</p>}
+            {joined && <p className="mt-0.5 text-xs text-fg-subtle">Joined {joined}</p>}
           </div>
         </div>
-        <div className="border-t border-line bg-surface-2/60 px-5 py-4 sm:px-6">
+        <div className="border-t border-line bg-surface-2 px-5 py-4 sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="font-semibold text-fg">Level {level}</p>
-            <p className="text-sm text-fg-muted tabular-nums">{points} points</p>
+            <p className="text-sm font-medium text-fg">Level {level}</p>
+            <p className={`text-xs text-fg-muted ${mono}`}>{points} points</p>
           </div>
           <div className="mt-2.5">
-            <ProgressBar percent={nextLevelProgress} label="Progress to next level" />
+            <Progress percent={nextLevelProgress} label="Progress to next level" />
           </div>
-          <p className="mt-2 text-xs text-fg-subtle tabular-nums">{100 - nextLevelProgress} points to level {level + 1}</p>
+          <p className={`mt-2 text-xs text-fg-subtle ${mono}`}>{100 - nextLevelProgress} points to level {level + 1}</p>
         </div>
-      </Card>
+      </section>
 
-      <Card as="section" aria-label="Your numbers" padded={false} className="overflow-hidden">
+      <section aria-label="Your numbers" className={`overflow-hidden ${panel}`}>
         <div className={`grid grid-cols-2 gap-px bg-line ${showLearnerProgress ? 'lg:grid-cols-4' : ''}`}>
-        {showLearnerProgress && (
-          <Stat
-            label="Solved"
-            value={c ? `${c.completed}` : '–'}
-            detail={c ? `of ${c.total} C questions · ${c.percent}%` : loading ? 'Loading…' : 'Unavailable'}
-          />
-        )}
-        <Stat label="Submissions" value={activitySummary ? activitySummary.submissions : '–'} detail="In the last year" />
-        <Stat label="Active days" value={activitySummary ? activitySummary.activeDays : '–'} detail="In the last year" />
-        {showLearnerProgress && (
-          <Stat
-            label="Topics unlocked"
-            value={c ? c.unlockedTopics : '–'}
-            detail={c ? `of ${c.topics} in C` : loading ? 'Loading…' : 'Unavailable'}
-          />
-        )}
+          {showLearnerProgress && (
+            <Stat
+              label="Solved"
+              value={c ? `${c.completed}` : '–'}
+              detail={c ? `of ${c.total} C questions · ${c.percent}%` : loading ? 'Loading…' : 'Unavailable'}
+            />
+          )}
+          <Stat label="Submissions" value={activitySummary ? activitySummary.submissions : '–'} detail="In the last year" />
+          <Stat label="Active days" value={activitySummary ? activitySummary.activeDays : '–'} detail="In the last year" />
+          {showLearnerProgress && (
+            <Stat
+              label="Topics unlocked"
+              value={c ? c.unlockedTopics : '–'}
+              detail={c ? `of ${c.topics} in C` : loading ? 'Loading…' : 'Unavailable'}
+            />
+          )}
         </div>
-      </Card>
+      </section>
       {showLearnerProgress && error && <ErrorBlock message={error} />}
 
-      {activityState.loading && <div className="skeleton h-52" role="status" aria-label="Loading your activity" />}
+      {activityState.loading && <div className="skeleton h-52 rounded-md" role="status" aria-label="Loading your activity" />}
       {activityState.error && <ErrorBlock message={activityState.error} />}
       {activityState.data && <ActivityHeatmap {...activityState.data} />}
 
