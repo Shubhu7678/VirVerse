@@ -83,13 +83,16 @@ export function AuthProvider({ children }) {
     toast.success('Signed out successfully')
   }, [toast])
 
+  // Replaces the signed-in person with a fresh copy from the server (e.g. after changing the profile photo).
+  const applyUser = useCallback((next) => setUser(next), [])
+
   const updateGamification = useCallback(({ points, level }) => {
     setUser((current) => current ? { ...current, points, level } : current)
   }, [])
 
   const value = useMemo(
-    () => ({ user, isAdmin: Boolean(user?.isAdmin), loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification }),
-    [user, loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification],
+    () => ({ user, isAdmin: Boolean(user?.isAdmin), loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification, applyUser }),
+    [user, loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification, applyUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

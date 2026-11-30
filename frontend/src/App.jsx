@@ -1,12 +1,15 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { ThemeSyncProvider } from './context/ThemeSyncContext'
 import { GuestRoute, ProtectedRoute, AdminRoute } from './components/RouteGuards'
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
 import Topics from './pages/Topics'
 import TopicDetail from './pages/TopicDetail'
 import Leaderboard from './pages/Leaderboard'
+import Chat from './pages/Chat'
+import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 import Spinner from './components/Spinner'
 import { LoadingBlock, EditorSkeleton } from './components/States'
@@ -45,6 +48,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ThemeSyncProvider>
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -64,6 +68,8 @@ export default function App() {
               </Route>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/settings/:section?" element={<Settings />} />
               <Route path="/tasks" element={<Topics />} />
               <Route path="/javascript" element={<Topics language="javascript" />} />
               <Route path="/python" element={<Topics language="python" />} />
@@ -136,6 +142,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        </ThemeSyncProvider>
       </AuthProvider>
     </BrowserRouter>
   )

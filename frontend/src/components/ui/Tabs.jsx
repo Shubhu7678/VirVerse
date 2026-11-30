@@ -28,7 +28,7 @@ export default function Tabs({ items, value, onChange, label, className = '' }) 
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-md border border-line bg-surface-2 p-0.5 ${className}`}
+      className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface-2 p-1 ${className}`}
     >
       {items.map((item) => {
         const selected = item.value === value
@@ -44,7 +44,7 @@ export default function Tabs({ items, value, onChange, label, className = '' }) 
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.value)}
-            className={`inline-flex h-7 items-center gap-2 rounded px-3 text-[13px] font-medium whitespace-nowrap transition-colors ${
+            className={`inline-flex h-8 items-center gap-2 rounded-full px-4 text-[13px] font-medium whitespace-nowrap transition-colors ${
               selected ? 'bg-surface text-fg shadow-[0_0_0_1px_var(--line)]' : 'text-fg-muted hover:text-fg'
             }`}
           >

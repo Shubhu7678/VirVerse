@@ -61,8 +61,8 @@ const PAGES = [
     match: /^\/leaderboard$/,
     steps: [
       intro('Leaderboard', 'See how you compare with other students.'),
-      { target: '[data-tour="lb-me"]', title: 'Your position', body: 'Your rank and points. You earn points the first time you solve a question: 10 for Easy, 20 for Medium, 30 for Hard.' },
-      { target: '[data-tour="lb-list"]', title: 'The ranking', body: 'Everyone ranked by points, 10 per page. Filter by level above the table. Other students\' question counts are private.' },
+      { target: '[data-tour="lb-me"]', title: 'Your standing', body: 'Your rank, who to pass next and how many points it takes. Points come the first time you solve a question: 10 for Easy, 20 for Medium, 30 for Hard. Switch between this week, this month and all time above.' },
+      { target: '[data-tour="lb-list"]', title: 'The ranking', body: 'Everyone ranked by points, 10 per page. Use Find me to jump to your row and the level filter to narrow the list. Other students\' question counts are private.' },
       close,
     ],
   },

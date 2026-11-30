@@ -8,6 +8,7 @@ import ProgressRing from '../components/ui/ProgressRing'
 import { DifficultyBadge } from '../components/Badges'
 import { buttonClasses } from '../components/buttonStyles'
 import { taskPath } from '../utils/languageRoutes'
+import ProgressTabs from '../components/ProgressTabs'
 import { ArrowRight, Check, LayoutList, ListChecks, SquareTerminal } from 'lucide-react'
 
 const views = {
@@ -17,7 +18,7 @@ const views = {
 
 const PAGE_SIZE = 12
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
 const FIRST_QUERY = { page: 1, search: '', difficulty: '', status: '', topic: '', sort: 'order' }
 
 // Remounts when the language or view changes so filters from one list never leak into another.
@@ -59,10 +60,15 @@ function TaskPages({ view, language }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header>
-        <h2 className="text-2xl font-semibold tracking-tighter text-fg">{views[view].title}</h2>
-        <p className="mt-1 text-sm text-fg-muted">{subtitle}</p>
+      <header className="flex items-center gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">{isPractice ? '📝' : '✅'}</span>
+        <div className="min-w-0">
+          <h2 className="text-2xl font-semibold tracking-tighter text-fg">{views[view].title}</h2>
+          <p className="mt-0.5 text-sm text-fg-muted">{subtitle}</p>
+        </div>
       </header>
+
+      {view === 'completed' && language === 'c' && <ProgressTabs active="completed" />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0">
@@ -92,7 +98,7 @@ function TaskPages({ view, language }) {
           <section aria-label="Continue learning" className={`p-5 ${panel}`}>
             {next ? (
               <>
-                <p className="text-xs text-fg-subtle">{next.attempted ? 'Continue where you stopped' : completed > 0 ? 'Up next' : 'Start with'}</p>
+                <p className="text-xs text-fg-subtle"><span aria-hidden="true">🚀</span> {next.attempted ? 'Continue where you stopped' : completed > 0 ? 'Up next' : 'Start with'}</p>
                 <h3 className="mt-2 text-lg font-semibold tracking-tight text-fg">{next.title}</h3>
                 <p className="mt-2 flex items-center gap-2 text-[13px] text-fg-muted">
                   {title} <DifficultyBadge level={next.difficulty} />
@@ -102,8 +108,8 @@ function TaskPages({ view, language }) {
                 </Link>
               </>
             ) : (
-              <p className="flex items-center gap-2 text-sm text-success">
-                <Check className="size-4" aria-hidden="true" /> All available questions complete
+              <p className="flex items-center gap-2 text-sm text-fg">
+                <span aria-hidden="true">🎉</span> All available questions complete
               </p>
             )}
           </section>
@@ -122,7 +128,7 @@ function TaskPages({ view, language }) {
               {shortcuts.map(({ label, hint, to, icon: ShortcutIcon }) => (
                 <li key={to}>
                   <Link to={to} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted group-hover:text-fg">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 text-fg-muted group-hover:text-fg">
                       <ShortcutIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">

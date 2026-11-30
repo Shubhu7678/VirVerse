@@ -26,6 +26,20 @@ const userSchema = new mongoose.Schema(
     passwordChangedAt: { type: Date, default: null },
     // Refreshed at most once a minute while the student is using the app.
     lastActiveAt: { type: Date, default: null },
+    // Set by an admin; the student can read the chat but not post until this moment passes.
+    chatMutedUntil: { type: Date, default: null },
+    // Settings the person has chosen. A missing palette means the plain light or dark theme.
+    preferences: {
+      palette: {
+        type: new mongoose.Schema({ id: String, bg: String, text: String, accent: String }, { _id: false }),
+        default: null,
+      },
+    },
+    // Profile photos live on Cloudinary. A person can upload three in total, ever (`avatarUploadCount` never goes
+    // down), and can switch between the ones they have. `avatarUrl` is the one showing now, or null for initials.
+    avatars: { type: [new mongoose.Schema({ publicId: String, url: String }, { _id: false })], default: [] },
+    avatarUrl: { type: String, default: null },
+    avatarUploadCount: { type: Number, default: 0 },
     isDemo: { type: Boolean, default: false },
     demoExpiresAt: { type: Date, default: null },
     points: { type: Number, default: 0, min: 0 },
@@ -56,9 +70,15 @@ userSchema.methods.toSafeObject = function () {
     level: this.level ?? 1,
     isDemo: this.isDemo,
     demoExpiresAt: this.isDemo ? this.demoExpiresAt : null,
+    avatarUrl: this.avatarUrl ?? null,
+    avatars: (this.avatars ?? []).map((a) => ({ id: a.publicId, url: a.url })),
+    avatarUploadsLeft: Math.max(0, 3 - (this.avatarUploadCount ?? 0)),
+    preferences: { palette: this.preferences?.palette ? { id: this.preferences.palette.id, bg: this.preferences.palette.bg, text: this.preferences.palette.text, accent: this.preferences.palette.accent } : null },
     createdAt: this.createdAt,
   };
 };
+
+userSchema.index({ lastActiveAt: -1 });
 
 userSchema.index(
   { demoExpiresAt: 1 },

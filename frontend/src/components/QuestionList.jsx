@@ -6,10 +6,10 @@ import { EmptyState } from './States'
 import Select from './ui/Select'
 import Button from './Button'
 import { taskPath } from '../utils/languageRoutes'
+import { topicEmoji } from '../utils/topicEmoji'
 
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
-const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
+const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
 const rank = { Easy: 1, Medium: 2, Hard: 3 }
 
@@ -107,14 +107,14 @@ export default function QuestionList({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-0 flex-1 basis-56">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
           <input
             type="search"
             value={search}
             onChange={onFilter(setSearch)}
             placeholder="Search questions"
             aria-label="Search questions"
-            className="h-8 w-full rounded-md border border-line bg-surface pr-3 pl-9 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
+            className="h-9 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
           />
         </div>
         {showTopic && (
@@ -169,19 +169,20 @@ export default function QuestionList({
           <Button variant="secondary" fullWidth={false} onClick={clear}>Clear filters</Button>
         </EmptyState>
       ) : (
-        <ul className={`divide-y divide-line overflow-hidden transition-opacity ${panel} ${remote?.loading ? 'opacity-60' : ''}`} aria-busy={remote?.loading || undefined}>
+        <ul className={`space-y-2 transition-opacity ${remote?.loading ? 'opacity-60' : ''}`} aria-busy={remote?.loading || undefined}>
           {pageTasks.map((t) => {
             const meta = statusMeta[t.status] || statusMeta.todo
             const isNext = t.slug === featuredSlug && t.status !== 'completed'
             return (
               <li
                 key={t.id}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5 ${isNext ? 'bg-surface-2' : ''}`}
+                className={`group relative flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-line px-4 py-2.5 transition-colors focus-within:border-line-strong hover:border-line-strong hover:bg-surface-2 ${isNext ? 'bg-surface-2' : 'bg-surface'}`}
               >
                 <StatusIcon status={t.status} />
                 <span className={`w-6 shrink-0 text-xs text-fg-subtle ${mono}`}>{String(t.questionOrder).padStart(2, '0')}</span>
+                {showTopic && <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-base" aria-hidden="true">{topicEmoji(t.category)}</span>}
                 <div className="min-w-0 flex-1 basis-56">
-                  <Link to={taskPath(language, t.slug)} className="block truncate text-sm font-medium text-fg hover:underline">
+                  <Link to={taskPath(language, t.slug)} aria-label={`${meta.action} ${t.title}`} className={`block truncate text-sm font-medium after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none ${t.status === 'completed' ? 'text-fg-muted' : 'text-fg'}`}>
                     {t.title}
                   </Link>
                   {(showTopic || t.description) && (
@@ -192,15 +193,15 @@ export default function QuestionList({
                     </p>
                   )}
                 </div>
-                {isNext && <span className="rounded-full bg-fg px-1.5 py-px text-[11px] font-medium text-bg">Up next</span>}
+                {isNext && <span className="rounded-full bg-fg px-2 py-px text-[11px] font-medium text-bg">🚀 Up next</span>}
                 <DifficultyBadge level={t.difficulty} />
-                <Link
-                  to={taskPath(language, t.slug)}
-                  className="inline-flex h-7 w-20 items-center justify-center rounded-md border border-line text-xs font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface"
-                  aria-label={`${meta.action} ${t.title}`}
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-8 w-24 items-center justify-center gap-1 rounded-full text-xs font-medium transition-colors ${isNext ? 'bg-cta text-cta-fg' : 'border border-line text-fg-muted group-hover:border-line-strong group-hover:text-fg'}`}
                 >
                   {meta.action}
-                </Link>
+                  <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
               </li>
             )
           })}
@@ -221,7 +222,7 @@ export default function QuestionList({
                 onClick={() => setPage(pageNumber)}
                 aria-label={`Go to page ${pageNumber}`}
                 aria-current={currentPage === pageNumber ? 'page' : undefined}
-                className={`size-8 rounded-md text-[13px] transition-colors ${mono} ${
+                className={`size-9 rounded-full text-[13px] transition-colors ${mono} ${
                   currentPage === pageNumber ? 'bg-fg font-medium text-bg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
                 }`}
               >

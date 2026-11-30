@@ -181,6 +181,14 @@ h1, h2 { font-family: var(--font-display); }
   .lift:hover { transform: none; }
 }
 
+/* Playful chat motion. The global reduced-motion rule above already shortens these to nothing. */
+@keyframes vv-bubble-in { from { opacity: 0; transform: translateY(10px) scale(.96) } to { opacity: 1; transform: none } }
+@keyframes vv-bump { 0% { transform: scale(1) } 40% { transform: scale(1.35) } 100% { transform: scale(1) } }
+@keyframes vv-wave { 0%,100% { transform: rotate(0) } 20% { transform: rotate(16deg) } 40% { transform: rotate(-10deg) } 60% { transform: rotate(14deg) } 80% { transform: rotate(-6deg) } }
+.chat-in { animation: vv-bubble-in .35s var(--ease-out) backwards; }
+.chat-bump { animation: vv-bump .35s var(--ease-out); }
+.chat-wave { display: inline-block; transform-origin: 70% 70%; animation: vv-wave 1.8s ease-in-out infinite; }
+
 @keyframes vv-rise { 0% { transform: translateY(14px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
 @keyframes vv-marquee { 0% { transform: translateX(0) } 100% { transform: translateX(-50%) } }
 @keyframes vv-pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }

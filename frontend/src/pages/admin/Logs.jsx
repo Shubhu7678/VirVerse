@@ -17,7 +17,7 @@ const FILTERS = [
   { value: 'student.disabled', label: 'Disabled' },
   { value: 'student.deleted', label: 'Deleted' },
 ]
-const TYPE_LABEL = { 'student.signup': 'Sign-up', 'student.login': 'Sign-in', 'access.updated': 'Access', 'question.completed': 'Solved', 'password.reset': 'Password', 'student.updated': 'Edit', 'student.disabled': 'Disabled', 'student.enabled': 'Enabled', 'student.deleted': 'Deleted' }
+const TYPE_LABEL = { 'student.signup': 'Sign-up', 'student.login': 'Sign-in', 'access.updated': 'Access', 'question.completed': 'Solved', 'password.reset': 'Password', 'student.updated': 'Edit', 'student.disabled': 'Disabled', 'student.enabled': 'Enabled', 'student.deleted': 'Deleted', 'chat.deleted': 'Chat', 'chat.muted': 'Chat' }
 // Dot colour per event type; anything not listed is neutral.
 const TYPE_DOT = { 'access.updated': 'bg-warn', 'question.completed': 'bg-success', 'student.enabled': 'bg-success', 'student.disabled': 'bg-danger', 'student.deleted': 'bg-danger' }
 

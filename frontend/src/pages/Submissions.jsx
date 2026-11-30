@@ -6,6 +6,7 @@ import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../components/States'
 import { DifficultyBadge } from '../components/Badges'
 import { submissionView } from '../utils/submissionView'
+import ProgressTabs from '../components/ProgressTabs'
 
 const PAGE_SIZE = 15
 const mono = 'font-mono tabular-nums'
@@ -38,6 +39,7 @@ export default function Submissions() {
         <h1 className="text-2xl font-semibold tracking-tighter text-fg">Submissions</h1>
         <p className="mt-1 text-sm text-fg-muted">Your submitted solutions and their results.</p>
       </header>
+      <ProgressTabs active="submissions" />
       {!shown && loading && <LoadingBlock />}
       {!shown && error && <ErrorBlock message={error} />}
       {shown && shown.total === 0 && (

@@ -4,7 +4,7 @@ import { fetchTopicTasks } from '../api/tasks'
 import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../components/States'
 import QuestionList from '../components/QuestionList'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import ProgressRing from '../components/ui/ProgressRing'
 import Tabs from '../components/ui/Tabs'
 import { DifficultyBadge } from '../components/Badges'
@@ -12,10 +12,11 @@ import { buttonClasses } from '../components/buttonStyles'
 import { taskPath, topicPath } from '../utils/languageRoutes'
 import ConceptSection from '../components/ide/ConceptSection'
 import { getConceptsForTask, getLanguageLabel } from '../data/programmingConcepts'
+import { topicEmoji } from '../utils/topicEmoji'
 import '../components/ide/documentation.css'
 
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
 
 function getDifficultyLabel(topic) {
   const { easy = 0, medium = 0, hard = 0 } = topic.difficulty || {}
@@ -81,8 +82,8 @@ export default function TopicDetail({ language = 'c' }) {
     return (
       <div className="mx-auto max-w-3xl">
         <BackLink to={prefix || '/tasks'} />
-        <div className="mt-6 rounded-md border border-warn/40 bg-warn-soft p-6">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">{topic.name} is locked</h2>
+        <div className="mt-6 rounded-2xl border border-warn/40 bg-warn-soft p-6">
+          <h2 className="text-lg font-semibold tracking-tight text-fg"><span aria-hidden="true">🔒</span> {topic.name} is locked</h2>
           <p className="mt-2 text-sm text-fg-muted">
             The first 10 questions are free. Ask your admin to unlock this language to open the remaining topics.
           </p>
@@ -116,10 +117,17 @@ export default function TopicDetail({ language = 'c' }) {
     <div className="mx-auto max-w-6xl space-y-6">
       <BackLink to={prefix || '/tasks'} />
 
-      <header className="min-w-0 max-w-2xl">
-        <p className={`text-xs text-fg-subtle ${mono}`}>{languageName} · {difficultyLabel} · {total} questions · about {minutes} min</p>
-        <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">{topic.name}</h2>
-        <p className="mt-1 text-sm text-fg-muted">{topic.description}</p>
+      <header className="flex items-center gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">{topicEmoji(category)}</span>
+        <div className="min-w-0">
+          <h2 className="text-2xl font-semibold tracking-tighter text-fg">{topic.name}</h2>
+          <p className="mt-0.5 text-sm text-fg-muted">{topic.description}</p>
+          <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-fg-muted">
+            {[languageName, difficultyLabel, `${total} questions`, `about ${minutes} min`].map((chip) => (
+              <span key={chip} className="rounded-full border border-line bg-surface px-2.5 py-0.5">{chip}</span>
+            ))}
+          </p>
+        </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
@@ -172,7 +180,7 @@ export default function TopicDetail({ language = 'c' }) {
           <section aria-label="Continue learning" className={`p-5 ${panel}`}>
             {nextTask ? (
               <>
-                <p className="text-xs text-fg-subtle">{attempted ? 'Continue where you stopped' : completed > 0 ? 'Up next in this topic' : 'Start with'}</p>
+                <p className="text-xs text-fg-subtle"><span aria-hidden="true">🚀</span> {attempted ? 'Continue where you stopped' : completed > 0 ? 'Up next in this topic' : 'Start with'}</p>
                 <h3 className="mt-2 text-lg font-semibold tracking-tight text-fg">{nextTask.title}</h3>
                 <p className="mt-2 flex items-center gap-2 text-[13px] text-fg-muted">
                   Question {nextTask.questionOrder} <DifficultyBadge level={nextTask.difficulty} />
@@ -183,8 +191,8 @@ export default function TopicDetail({ language = 'c' }) {
               </>
             ) : (
               <>
-                <p className="flex items-center gap-2 text-sm font-medium text-success">
-                  <Check className="size-4" aria-hidden="true" /> Topic complete
+                <p className="flex items-center gap-2 text-sm font-medium text-fg">
+                  <span aria-hidden="true">🎉</span> Topic complete
                 </p>
                 <p className="mt-1 text-[13px] text-fg-subtle">You solved every question here. Nice work.</p>
                 {nextTopic && (

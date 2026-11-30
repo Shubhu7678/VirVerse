@@ -19,6 +19,14 @@
         document.documentElement.classList.toggle('dark', t !== 'light');
         document.documentElement.style.colorScheme = t === 'light' ? 'light' : 'dark';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'light' ? '#ffffff' : '#000000');
+        // A custom colour palette (made on the Settings page) overrides the plain light/dark colours.
+        var custom = JSON.parse(localStorage.getItem('virvese:theme-vars') || 'null');
+        if (custom && custom.vars) {
+          for (var name in custom.vars) document.documentElement.style.setProperty(name, custom.vars[name]);
+          document.documentElement.classList.toggle('dark', !!custom.dark);
+          document.documentElement.style.colorScheme = custom.dark ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', custom.vars['--bg']);
+        }
       } catch (e) { document.documentElement.classList.add('dark'); }
     </script>
   </head>

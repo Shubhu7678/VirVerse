@@ -125,13 +125,13 @@ const sectionOfTask = (taskId) => SECTIONS.find((section) => section.tasks.some(
 const countDone = (tasks, progress) => tasks.filter((task) => progress[task.id]?.completed).length
 
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
 
 function UpNextCard({ nextActivity, completedCount }) {
   if (!nextActivity) {
     return (
       <section aria-label="Continue learning" className={`p-5 ${panel}`}>
-        <p className="flex items-center gap-2 text-sm font-medium text-success"><Check className="size-4" aria-hidden="true" /> Course complete</p>
+        <p className="flex items-center gap-2 text-sm font-medium text-fg"><span aria-hidden="true">🎉</span> Course complete</p>
         <p className="mt-1 text-[13px] text-fg-subtle">Every lesson and project is done. You can reopen any of them to practise again.</p>
       </section>
     )
@@ -141,9 +141,9 @@ function UpNextCard({ nextActivity, completedCount }) {
   const Icon = TASK_ICONS[nextActivity.id] ?? Code
   return (
     <section aria-label="Continue learning" className={`p-5 ${panel}`}>
-      <p className="text-xs text-fg-subtle">{eyebrow}</p>
+      <p className="text-xs text-fg-subtle"><span aria-hidden="true">🚀</span> {eyebrow}</p>
       <div className="mt-2 flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
           <Icon className="size-[18px]" strokeWidth={1.75} />
         </span>
         <h2 className="min-w-0 text-lg font-semibold tracking-tight text-fg">{nextActivity.title}</h2>
@@ -196,9 +196,9 @@ function SectionList({ activeId, onSelect, progress, known }) {
                       type="button"
                       onClick={() => onSelect(section.id)}
                       aria-current={active ? 'true' : undefined}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
                     >
-                      <span className={`grid size-6 shrink-0 place-items-center rounded-md font-mono text-xs tabular-nums ${
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs tabular-nums ${
                         complete ? 'text-success' : active ? 'border border-line-strong bg-surface text-fg' : 'border border-line text-fg-subtle'
                       }`}>
                         {complete ? <Check className="size-4" strokeWidth={2.5} aria-hidden="true" /> : section.number}
@@ -230,11 +230,11 @@ function SectionChips({ activeId, onSelect }) {
                 type="button"
                 onClick={() => onSelect(section.id)}
                 aria-current={active ? 'true' : undefined}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] whitespace-nowrap transition-colors ${
-                  active ? 'border-line-strong bg-surface-2 font-medium text-fg' : 'border-line text-fg-muted hover:bg-surface-2'
+                className={`flex h-9 items-center gap-2 rounded-full border px-4 text-[13px] whitespace-nowrap transition-colors ${
+                  active ? 'border-fg bg-fg font-medium text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'
                 }`}
               >
-                <span className="text-xs text-fg-subtle tabular-nums">{section.number}</span>
+                <span className={`text-xs tabular-nums ${active ? 'text-bg/70' : 'text-fg-subtle'}`}>{section.number}</span>
                 {section.title}
               </button>
             </li>
@@ -254,14 +254,17 @@ function LessonRow({ task, done, isNext }) {
         to={`${TOPICS_PATH}/${task.id}`}
         data-task-id={task.id}
         aria-label={`${task.title}${done ? ', completed' : isNext ? ', up next' : ''}`}
-        className={`group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5 ${isNext ? 'bg-surface-2' : ''}`}
+        className={`group flex items-center gap-3.5 rounded-xl border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:bg-surface-2 ${isNext ? 'bg-surface-2' : 'bg-surface'}`}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 text-fg-muted" aria-hidden="true">
           <Icon className="size-[18px]" strokeWidth={1.75} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-fg">{task.title}</span>
-          <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-fg-subtle">{task.objectives.slice(0, 2).join('. ')}.</span>
+          <span className="flex items-center gap-2">
+            <span className={`truncate text-sm font-medium ${done ? 'text-fg-muted' : 'text-fg'}`}>{task.title}</span>
+            {isNext && <span className="shrink-0 rounded-full bg-fg px-2 py-px text-[11px] font-medium text-bg">🚀 Up next</span>}
+          </span>
+          <span className="mt-0.5 line-clamp-1 block text-[13px] leading-snug text-fg-subtle">{task.objectives.slice(0, 2).join('. ')}.</span>
         </span>
         <span className="hidden shrink-0 items-center gap-1.5 font-mono text-xs text-fg-subtle tabular-nums sm:inline-flex">
           <Clock className="size-3.5" aria-hidden="true" /> {isProject ? '10–15 min' : '4–5 min'}
@@ -284,9 +287,9 @@ function SectionPanel({ section, progress, known, nextId }) {
   const done = countDone(section.tasks, progress)
   const percent = section.tasks.length ? Math.round((done / section.tasks.length) * 100) : 0
   return (
-    <section aria-labelledby="section-title" className="overflow-hidden rounded-md border border-line bg-surface">
+    <section aria-labelledby="section-title" className="overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-surface-2 font-mono text-[13px] font-medium text-fg tabular-nums" aria-hidden="true">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 font-mono text-[13px] font-medium text-fg tabular-nums" aria-hidden="true">
           {section.number}
         </span>
         <div className="min-w-0 flex-1 basis-56">
@@ -298,7 +301,7 @@ function SectionPanel({ section, progress, known, nextId }) {
           <div className="mt-1.5"><ProgressBar percent={known ? percent : 0} label={`${section.title} progress`} /></div>
         </div>
       </div>
-      <ol className="divide-y divide-line border-t border-line">
+      <ol className="space-y-2 border-t border-line p-3">
         {section.tasks.map((task) => (
           <LessonRow key={task.id} task={task} done={Boolean(progress[task.id]?.completed)} isNext={known && task.id === nextId} />
         ))}
@@ -317,9 +320,12 @@ function CourseOverview({ completedCount, progress, loading, error }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
-        <p className="mt-1 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
+      <header className="flex items-center gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">🌐</span>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
+          <p className="mt-0.5 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
+        </div>
       </header>
 
       {error && <ErrorBlock message={error} />}

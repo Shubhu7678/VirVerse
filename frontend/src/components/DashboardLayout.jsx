@@ -84,9 +84,10 @@ const childClass = ({ isActive }) =>
   }`
 
 function NavItems({ items, close }) {
+  const { pathname } = useLocation()
   return items.map((item) => (
     <li key={item.to} data-tour={item.tour}>
-      <NavLink to={item.to} end={item.end} className={itemClass} onClick={close} onMouseEnter={() => prefetchRoute(item.to)} onFocus={() => prefetchRoute(item.to)}>
+      <NavLink to={item.to} end={item.end} className={(state) => itemClass({ isActive: state.isActive || Boolean(item.alsoActive?.includes(pathname)) })} onClick={close} onMouseEnter={() => prefetchRoute(item.to)} onFocus={() => prefetchRoute(item.to)}>
         <Icon d={item.icon} className="size-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
       </NavLink>
@@ -170,9 +171,11 @@ function Sidebar({ user, logout, isAdmin, close }) {
         <GroupLabel>Progress</GroupLabel>
         <NavItems
           items={[
-            { label: 'Completed', to: '/completed', icon: icons.check },
-            { label: 'Submissions', to: '/submissions', icon: icons.submissions, tour: 'submissions' },
+            // Completed questions live inside this page too (see ProgressTabs), so it stays highlighted there.
+            { label: 'Submissions', to: '/submissions', icon: icons.submissions, tour: 'submissions', alsoActive: ['/completed'] },
             { label: 'Leaderboard', to: '/leaderboard', icon: icons.dashboard, tour: 'leaderboard' },
+            { label: 'Community chat', to: '/chat', icon: icons.chat },
+            { label: 'Settings', to: '/settings', icon: icons.settings },
           ]}
           close={close}
         />
@@ -186,13 +189,13 @@ function Sidebar({ user, logout, isAdmin, close }) {
           aria-label={`Open your profile, signed in as ${userName}`}
           className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1.5 transition-colors ${isActive ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
         >
-          <Avatar name={userName} className="size-8 text-xs" />
+          <Avatar name={userName} src={user?.avatarUrl} className="size-8 text-xs" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium text-fg">{userName}</span>
             <span className="block truncate text-xs text-fg-subtle">{user?.email}</span>
           </span>
         </NavLink>
-        <Tooltip label="Sign out">
+        <Tooltip label="Sign out" side="top" align="end">
           <button
             type="button"
             onClick={logout}
@@ -273,6 +276,8 @@ export default function DashboardLayout() {
     { label: 'Completed', to: '/completed' },
     { label: 'Submissions', to: '/submissions' },
     { label: 'Leaderboard', to: '/leaderboard' },
+    { label: 'Community chat', to: '/chat' },
+    { label: 'Settings', to: '/settings' },
     { label: 'Profile', to: '/profile' },
   ]
   const activeItem = pageItems
@@ -322,7 +327,7 @@ export default function DashboardLayout() {
             </button>
           </Tooltip>
           <Link to="/profile" aria-label={`Open profile for ${userName}`} className="rounded-full">
-            <Avatar name={userName} className="size-8 text-xs" />
+            <Avatar name={userName} src={user?.avatarUrl} className="size-8 text-xs" />
           </Link>
         </div>
       </header>

@@ -1,6 +1,6 @@
 import User from '../models/User.js';
 
-const POINTS_BY_DIFFICULTY = { Easy: 10, Medium: 20, Hard: 30 };
+export const POINTS_BY_DIFFICULTY = { Easy: 10, Medium: 20, Hard: 30 };
 const POINTS_PER_LEVEL = 100;
 // Every HTML lesson and project is worth the same, however long it is.
 export const HTML_TASK_POINTS = 20;

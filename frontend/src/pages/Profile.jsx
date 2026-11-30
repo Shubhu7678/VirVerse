@@ -141,7 +141,7 @@ export default function Profile() {
     <div className="mx-auto max-w-5xl space-y-6">
       <section aria-label="Account" className={`overflow-hidden ${panel}`}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
-          <Avatar name={name} className="size-16 text-xl" />
+          <Avatar name={name} src={user?.avatarUrl} className="size-16 text-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="break-words text-2xl font-semibold tracking-tighter text-fg">{name}</h1>

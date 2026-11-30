@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import PendingSignup from '../models/PendingSignup.js';
+import { parsePreferencePatch } from '../services/preferences.js';
 import ActivityLog from '../models/ActivityLog.js';
 import { logActivity } from '../services/activity.js';
 import { findUserByResetToken, issueResetLink } from '../services/passwordReset.js';
@@ -237,4 +238,12 @@ export async function resetPassword(req, res) {
   await logActivity({ type: 'password.reset', target: user._id, message: `${user.name} reset their password` });
   clearAuthCookie(res);
   res.json({ message: 'Your password was changed. You can sign in now.' });
+}
+
+// Saves settings such as the colour theme to the account, so they follow the person to any device.
+export async function updatePreferences(req, res) {
+  const { set, error } = parsePreferencePatch(req.body);
+  if (error) return res.status(400).json({ message: error });
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: set }, { new: true });
+  res.json({ user: user.toSafeObject() });
 }

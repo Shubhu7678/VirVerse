@@ -3,6 +3,9 @@ import test from 'node:test';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
+import ActivityLog from '../models/ActivityLog.js';
+import Task from '../models/Task.js';
+import { periodWindow } from '../services/periodLeaderboard.js';
 import { leaderboard } from '../controllers/leaderboardController.js';
 
 const fakeResponse = () => ({ body: null, json(body) { this.body = body; return this } });
@@ -64,9 +67,9 @@ test('filtering by level narrows the table but not the top three', async () => {
   try {
     await leaderboard({ query: { podium: 'true', level: '2' }, user: student() }, fakeResponse());
     const rankingMatches = stub.calls.pipelines.filter((p) => p.some((s) => s.$sort && s.$sort.points)).map((p) => p[0].$match);
-    // Table and top three are two queries: one filtered to level 2, one over everyone.
+    // The table is filtered to level 2; the top three and the people around you are over everyone.
     assert.equal(rankingMatches.filter((m) => m.level === 2).length, 1);
-    assert.equal(rankingMatches.filter((m) => m.level === undefined && !m.$or).length, 1);
+    assert.equal(rankingMatches.filter((m) => m.level === undefined && !m.$or).length, 2);
 
     stub.calls.pipelines.length = 0;
     await leaderboard({ query: { level: '1' }, user: student() }, fakeResponse());
@@ -103,4 +106,66 @@ test('only admins see solved counts, and finished HTML tasks are included', asyn
     stub.restore();
     WebDevelopmentProgress.aggregate = originalHtml;
   }
+})
+
+test('a student also gets the few people ranked right around them', async () => {
+  const rows = [student({ name: 'A', points: 40 }), student({ name: 'B', points: 30 })];
+  const stub = stubUsers({ rows });
+  try {
+    const response = fakeResponse();
+    await leaderboard({ query: {}, user: student() }, response);
+    // countDocuments is stubbed to 6, so 6 people are ahead: three above, you, two below start at rank 4.
+    const skips = stub.calls.pipelines.map((p) => p.find((s) => s.$skip !== undefined)?.$skip).filter((n) => n !== undefined);
+    assert.ok(skips.includes(3));
+    assert.deepEqual(response.body.neighbors.map((n) => n.rank), [4, 5]);
+  } finally {
+    stub.restore();
+  }
+})
+
+const chain = (rows) => ({ select() { return this }, lean: async () => rows });
+
+test('the weekly board ranks by points earned in the week, not by lifetime points', async () => {
+  const ann = student({ name: 'Ann', points: 500, level: 6, createdAt: new Date('2026-01-01') });
+  const bob = student({ name: 'Bob', points: 20, level: 1, createdAt: new Date('2026-02-01') });
+  const original = { logs: ActivityLog.find, tasks: Task.find, users: User.find };
+  ActivityLog.find = () => chain([
+    { target: bob._id, meta: { task: 'hard-one', language: 'c' } },
+    { target: bob._id, meta: { task: 'lesson', language: 'html' } },
+    { target: ann._id, meta: { task: 'easy-one', language: 'c' } },
+  ]);
+  Task.find = () => chain([{ slug: 'hard-one', difficulty: 'Hard' }, { slug: 'easy-one', difficulty: 'Easy' }]);
+  User.find = () => chain([ann, bob]);
+  try {
+    const response = fakeResponse();
+    await leaderboard({ query: { period: 'week', podium: 'true' }, user: bob }, response);
+    assert.deepEqual(response.body.entries.map((e) => [e.name, e.points]), [['Bob', 50], ['Ann', 10]]);
+    assert.deepEqual(response.body.me, { rank: 1, points: 50, level: 1 });
+    assert.equal(response.body.period, 'week');
+    assert.equal(response.body.overall, 2);
+  } finally {
+    ActivityLog.find = original.logs; Task.find = original.tasks; User.find = original.users;
+  }
+})
+
+test('someone with no points this week is told they are unranked instead of given a rank', async () => {
+  const original = { logs: ActivityLog.find };
+  ActivityLog.find = () => chain([]);
+  try {
+    const response = fakeResponse();
+    await leaderboard({ query: { period: 'month' }, user: student({ level: 3 }) }, response);
+    assert.deepEqual(response.body.me, { rank: null, points: 0, level: 3 });
+    assert.equal(response.body.overall, 0);
+  } finally {
+    ActivityLog.find = original.logs;
+  }
+})
+
+test('weeks start on Monday and months on the 1st, both in UTC', () => {
+  const wednesday = new Date('2026-11-25T10:00:00Z');
+  assert.equal(periodWindow('week', wednesday).start.toISOString(), '2026-11-23T00:00:00.000Z');
+  assert.equal(periodWindow('week', wednesday).resetsAt.toISOString(), '2026-11-30T00:00:00.000Z');
+  assert.equal(periodWindow('month', wednesday).start.toISOString(), '2026-11-01T00:00:00.000Z');
+  assert.equal(periodWindow('month', wednesday).resetsAt.toISOString(), '2026-12-01T00:00:00.000Z');
+  assert.equal(periodWindow('week', new Date('2026-11-29T23:00:00Z')).start.toISOString(), '2026-11-23T00:00:00.000Z');
 })

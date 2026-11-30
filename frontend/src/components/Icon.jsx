@@ -9,6 +9,8 @@ import {
   Globe,
   History,
   LayoutDashboard,
+  MessageSquare,
+  Palette,
   List,
   ListChecks,
   LogOut,
@@ -48,6 +50,8 @@ export default function Icon({ d, className = 'size-5' }) {
 
 export const icons = {
   dashboard: LayoutDashboard,
+  chat: MessageSquare,
+  settings: Palette,
   code: Code,
   tasks: ListChecks,
   check: CircleCheck,
