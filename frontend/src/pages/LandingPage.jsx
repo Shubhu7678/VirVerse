@@ -118,7 +118,7 @@ export default function LandingPage() {
       <a className="lp-skip" href="#main">Skip to content</a>
       <header className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="lp-wrap lp-header-in">
-          <a className="lp-brand" href="#home" aria-label="VirVerse home"><img src="/brand-mark.png" alt="" /><span>VirVerse</span></a>
+          <a className="lp-brand" href="#home" aria-label="VirVerse home"><img src="/brand-mark.svg" alt="" /><span>VirVerse</span></a>
           <nav id="lp-nav" className={`lp-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
             <a href="#demo" onClick={close}>See it</a>
             <a href="#features" onClick={close}>Features</a>
@@ -287,7 +287,7 @@ export default function LandingPage() {
       <footer className="lp-footer">
         <div className="lp-wrap lp-footer-in">
           <div className="lp-footer-brand">
-            <a className="lp-brand" href="#home"><img src="/brand-mark.png" alt="" /><span>VirVerse</span></a>
+            <a className="lp-brand" href="#home"><img src="/brand-mark.svg" alt="" /><span>VirVerse</span></a>
             <p>Learn C, JavaScript and Python by writing real code in your browser. No setup, no installs.</p>
             <div className="lp-footer-chips" aria-label="Languages">
               <span>C</span><span>JavaScript</span><span>Python</span><span>HTML</span>
