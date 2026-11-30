@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Input from '../components/Input'
 import AuthShell from '../components/AuthShell'
+import GoogleSignInButton, { googleEnabled } from '../components/GoogleSignInButton'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/client'
 
 export default function Login() {
-  const { login, startDemo } = useAuth()
+  const { login, loginWithGoogle, startDemo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = location.state?.from?.pathname || '/dashboard'
@@ -47,6 +48,16 @@ export default function Login() {
     }
   }
 
+  const onGoogle = async (credential) => {
+    setServerError('')
+    try {
+      await loginWithGoogle(credential)
+      navigate(redirectTo, { replace: true })
+    } catch (err) {
+      setServerError(getErrorMessage(err, 'Google sign-in failed'))
+    }
+  }
+
   const beginDemo = async () => {
     setServerError('')
     setDemoLoading(true)
@@ -66,6 +77,12 @@ export default function Login() {
       subtitle="Sign in to keep your momentum going."
       footer={<>New to VirVerse? <Link to="/signup">Create an account</Link></>}
     >
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton text="signin_with" onCredential={onGoogle} onError={setServerError} />
+          <div className="au-or"><span>or sign in with email</span></div>
+        </>
+      )}
       <form onSubmit={onSubmit} noValidate className="au-form">
         {serverError && <div role="alert" className="au-error">{serverError}</div>}
         <Input id="email" name="email" type="email" autoFocus label="Email address" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={onChange} error={errors.email} />

@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import Input from '../components/Input'
 import CodeInput from '../components/CodeInput'
 import AuthShell from '../components/AuthShell'
+import GoogleSignInButton, { googleEnabled } from '../components/GoogleSignInButton'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/client'
 import { useToast } from '../components/ui/Toast'
 
 export default function Signup() {
-  const { signup, verifySignup, resendSignupCode } = useAuth()
+  const { signup, verifySignup, resendSignupCode, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -142,6 +143,24 @@ export default function Signup() {
       subtitle="Start learning in less than a minute."
       footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
     >
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton
+            text="signup_with"
+            onError={setServerError}
+            onCredential={async (credential) => {
+              setServerError('')
+              try {
+                await loginWithGoogle(credential)
+                navigate('/dashboard', { replace: true })
+              } catch (err) {
+                setServerError(getErrorMessage(err, 'Google sign-in failed'))
+              }
+            }}
+          />
+          <div className="au-or"><span>or sign up with email</span></div>
+        </>
+      )}
       <form onSubmit={onSubmit} noValidate className="au-form">
         {serverError && <div role="alert" className="au-error">{serverError}</div>}
         <Input id="name" name="name" autoFocus label="Full name" placeholder="Jane Doe" autoComplete="name" value={form.name} onChange={onChange} error={errors.name} />

@@ -8,6 +8,7 @@ import { findUserByResetToken, issueResetLink } from '../services/passwordReset.
 import { sendMail, resetEmail, verifyEmail } from '../services/mailer.js';
 import { CODE_TTL_MS, RESEND_COOLDOWN_MS, MAX_ATTEMPTS, MAX_SENDS, generateCode, hashCode, codeMatches, isExpired, secondsUntilResend } from '../services/signupVerification.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/token.js';
+import { googleConfigured, googleVerifier } from '../services/googleAuth.js';
 
 const DEMO_SESSION_MS = 24 * 60 * 60 * 1000;
 // A student's sign-ins are logged at most once an hour, so the log shows who is active without filling up.
@@ -132,6 +133,55 @@ export async function login(req, res) {
   // The log must never slow down or break signing in.
   logSignIn(user).catch((err) => console.error('Could not write sign-in log:', err.message));
   res.json({ user: user.toSafeObject() });
+}
+
+// Sign in (or sign up) with a Google ID token. The browser sends the credential from the Google button;
+// we verify it with Google's public keys, so the email and name in it can be trusted.
+export async function googleLogin(req, res) {
+  if (!googleConfigured()) return res.status(503).json({ message: 'Google sign-in is not set up yet.' });
+
+  let profile;
+  try {
+    profile = await googleVerifier.verify(req.body.credential);
+  } catch {
+    return res.status(401).json({ message: 'Google sign-in failed. Please try again.' });
+  }
+  const email = String(profile.email ?? '').trim().toLowerCase();
+  // An unverified Google email proves nothing, so it must never be linked to an existing account.
+  if (!profile.sub || !email || !profile.emailVerified) {
+    return res.status(401).json({ message: 'Your Google email is not verified.' });
+  }
+
+  // The Google id wins; otherwise the same email links the Google login to the existing account.
+  let user = await User.findOne({ googleId: profile.sub });
+  if (!user) user = await User.findOne({ email, isDemo: { $ne: true } });
+  let isNew = false;
+
+  if (user) {
+    if (user.disabled) return res.status(403).json({ message: 'This account is disabled. Contact your admin.' });
+    if (user.googleId && user.googleId !== profile.sub) {
+      return res.status(409).json({ message: 'This email is linked to a different Google account.' });
+    }
+    if (!user.googleId) {
+      user.googleId = profile.sub;
+      await user.save();
+    }
+  } else {
+    // Google accounts have no password of their own; a random one keeps the schema simple and can be replaced through "Forgot password".
+    user = await User.create({
+      name: String(profile.name || email.split('@')[0]).trim().slice(0, 80),
+      email,
+      password: randomBytes(32).toString('hex'),
+      googleId: profile.sub,
+    });
+    isNew = true;
+    await PendingSignup.deleteOne({ email });
+    await logActivity({ type: 'student.signup', target: user._id, message: `${user.name} (${user.email}) signed up with Google` });
+  }
+
+  setAuthCookie(res, user._id);
+  logSignIn(user).catch((err) => console.error('Could not write sign-in log:', err.message));
+  res.status(isNew ? 201 : 200).json({ user: user.toSafeObject(), isNew });
 }
 
 export function logout(_req, res) {

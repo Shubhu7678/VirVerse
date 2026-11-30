@@ -50,6 +50,15 @@ export function AuthProvider({ children }) {
     setUser(data.user)
   }, [])
 
+  // `credential` is the ID token from the Google button. Creates the account on first use.
+  const loginWithGoogle = useCallback(async (credential) => {
+    const { data } = await api.post('/auth/google', { credential })
+    clearAsyncCache()
+    setUser(data.user)
+    if (data.isNew) toast.success('Welcome to VirVerse!')
+    return data
+  }, [toast])
+
   const startDemo = useCallback(async () => {
     const { data } = await api.post('/auth/demo')
     clearAsyncCache()
@@ -79,8 +88,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, isAdmin: Boolean(user?.isAdmin), loading, login, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification }),
-    [user, loading, login, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification],
+    () => ({ user, isAdmin: Boolean(user?.isAdmin), loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification }),
+    [user, loading, login, loginWithGoogle, startDemo, signup, verifySignup, resendSignupCode, logout, loadSession, updateGamification],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

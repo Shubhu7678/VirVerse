@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { signup, verifySignup, resendSignupCode, login, logout, me, startDemoSession, forgotPassword, resetPassword } from '../controllers/authController.js';
+import { body } from 'express-validator';
+import { signup, verifySignup, resendSignupCode, login, googleLogin, logout, me, startDemoSession, forgotPassword, resetPassword } from '../controllers/authController.js';
 import protect from '../middleware/auth.js';
 import { signupRules, loginRules, forgotPasswordRules, resetPasswordRules, verifySignupRules, resendSignupRules, handleValidation } from '../middleware/validate.js';
 
@@ -44,6 +45,13 @@ router.post('/signup', signupLimiter, signupRules, handleValidation, signup);
 router.post('/signup/verify', authLimiter, verifySignupRules, handleValidation, verifySignup);
 router.post('/signup/resend', signupLimiter, resendSignupRules, handleValidation, resendSignupCode);
 router.post('/login', authLimiter, loginRules, handleValidation, login);
+router.post(
+  '/google',
+  authLimiter,
+  body('credential').isString().isLength({ min: 20, max: 4096 }).withMessage('Google credential is required'),
+  handleValidation,
+  googleLogin,
+);
 router.post('/logout', logout);
 router.post('/demo', demoLimiter, startDemoSession);
 router.get('/me', protect, me);

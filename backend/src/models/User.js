@@ -12,6 +12,8 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String, required: true, minlength: 8, select: false },
+    // Google account id (the token's `sub`). Set when the student signs in with Google; never reused for another account.
+    googleId: { type: String, default: undefined, unique: true, sparse: true },
     // Set only by the create-superadmin script; never by any API.
     platformRole: { type: String, enum: ['super_admin', null], default: null },
     // Languages the admin has fully unlocked for this student. The first 10 questions of every language are always free.
