@@ -6,8 +6,8 @@ import { getErrorMessage } from '../../api/client'
 import Modal from '../../components/Modal'
 import { useToast } from '../../components/ui/Toast'
 
-const btn = 'inline-flex h-9 items-center justify-center rounded-full border border-line-strong px-4 text-sm font-medium text-fg transition-colors hover:bg-surface-2 disabled:opacity-50'
-const field = 'h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-fg outline-none transition-colors hover:border-line-strong focus:border-fg'
+const btn = 'inline-flex h-10 items-center justify-center rounded-full border border-line-strong px-5 text-sm font-medium text-fg transition-colors hover:bg-surface-2 disabled:opacity-50'
+const field = 'h-10 w-full rounded-full border border-line bg-surface px-4 text-sm text-fg outline-none transition-colors hover:border-line-strong focus:border-fg'
 
 function Row({ title, text, children }) {
   return (
@@ -88,9 +88,9 @@ export default function AccountCard({ student, onChange }) {
   }
 
   return (
-    <section aria-labelledby="account-heading" data-tour="admin-account" className="rounded-card border border-line bg-surface">
+    <section aria-labelledby="account-heading" data-tour="admin-account" className="rounded-2xl border border-line bg-surface">
       <div className="border-b border-line p-5">
-        <h3 id="account-heading" className="font-semibold text-fg">Account</h3>
+        <h3 id="account-heading" className="text-base font-semibold text-fg">Account</h3>
         <p className="mt-1 text-sm text-fg-muted">Fix details, help with a forgotten password, or stop an account from signing in.</p>
       </div>
 

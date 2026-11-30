@@ -9,8 +9,8 @@ export const EMAIL_TYPE_LABEL = { 'signup-code': 'Sign-up code', 'password-reset
 const STATUS_DOT = { sent: 'bg-success', failed: 'bg-danger', skipped: 'bg-warn' }
 const STATUS_LABEL = { sent: 'Sent', failed: 'Failed', skipped: 'Not set up' }
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
-const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
+const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 const FILTERS = [
   { value: '', label: 'All' },
   { value: 'sent', label: 'Sent' },
@@ -26,9 +26,9 @@ export default function AdminEmails() {
   const used = today ? Math.round((today.sent / today.limit) * 100) : 0
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tighter text-fg">Emails</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Emails</h2>
         <p className="mt-1 text-sm text-fg-muted">Every email VirVerse sends: sign-up codes and password resets.</p>
       </header>
 
@@ -52,7 +52,7 @@ export default function AdminEmails() {
             aria-valuemax={100}
             aria-valuenow={Math.min(used, 100)}
             aria-label="Share of the daily email limit used"
-            className="mt-5 h-1 w-full overflow-hidden rounded-full bg-inset"
+            className="mt-5 h-2 w-full overflow-hidden rounded-full bg-inset"
           >
             <div className={`h-full rounded-full ${used >= 80 ? 'bg-warn' : 'bg-fg'}`} style={{ width: `${Math.min(used, 100)}%` }} />
           </div>
@@ -63,14 +63,14 @@ export default function AdminEmails() {
         </section>
       )}
 
-      <div role="group" aria-label="Filter emails" className="flex gap-1 border-b border-line">
+      <div role="group" aria-label="Filter emails" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             aria-pressed={status === f.value}
             onClick={() => { setStatus(f.value); setPage(1) }}
-            className={`-mb-px border-b-2 px-3 py-2 text-[13px] transition-colors ${status === f.value ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-muted hover:text-fg'}`}
+            className={`h-9 rounded-full border px-4 text-[13px] transition-colors ${status === f.value ? 'border-fg bg-fg font-medium text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
           >
             {f.label}
           </button>
@@ -84,8 +84,8 @@ export default function AdminEmails() {
         <>
           <ol className={`overflow-hidden divide-y divide-line ${panel}`}>
             {data.emails.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
-                <span className="inline-flex w-24 shrink-0 items-center gap-2 text-xs font-medium text-fg-muted">
+              <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:px-5">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-inset px-2.5 py-1 text-xs font-medium text-fg-muted">
                   <span className={`size-1.5 rounded-full ${STATUS_DOT[e.status]}`} aria-hidden="true" />
                   {STATUS_LABEL[e.status]}
                 </span>

@@ -26,3 +26,4 @@ export async function uploadChatImage(file) {
 
 // Cloudinary resizes and picks the best format on delivery, so a big original never reaches the chat.
 export const chatImageSrc = (url) => url.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_800/')
+export const fetchUnread = (since) => api.get('/chat/unread', { params: { since } }).then((r) => r.data.count)

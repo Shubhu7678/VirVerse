@@ -22,8 +22,8 @@ const TYPE_LABEL = { 'student.signup': 'Sign-up', 'student.login': 'Sign-in', 'a
 const TYPE_DOT = { 'access.updated': 'bg-warn', 'question.completed': 'bg-success', 'student.enabled': 'bg-success', 'student.disabled': 'bg-danger', 'student.deleted': 'bg-danger' }
 
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
-const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
+const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
 function when(value) {
   const d = new Date(value)
@@ -37,20 +37,20 @@ export default function AdminLogs() {
   const pages = data ? Math.max(Math.ceil(data.total / PAGE_SIZE), 1) : 1
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tighter text-fg">Activity log</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Activity log</h2>
         <p className="mt-1 text-sm text-fg-muted">Sign-ups, sign-ins, solved questions and access changes, newest first.</p>
       </header>
 
-      <div role="group" aria-label="Filter log type" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+      <div role="group" aria-label="Filter log type" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             aria-pressed={type === f.value}
             onClick={() => { setType(f.value); setPage(1) }}
-            className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-[13px] transition-colors ${type === f.value ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-muted hover:text-fg'}`}
+            className={`h-9 shrink-0 rounded-full border px-4 text-[13px] transition-colors ${type === f.value ? 'border-fg bg-fg font-medium text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
           >
             {f.label}
           </button>
@@ -64,8 +64,8 @@ export default function AdminLogs() {
         <>
           <ol className={`overflow-hidden divide-y divide-line ${panel}`}>
             {data.logs.map((log) => (
-              <li key={log.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
-                <span className="inline-flex w-24 shrink-0 items-center gap-2 text-xs font-medium text-fg-muted">
+              <li key={log.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:px-5">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-inset px-2.5 py-1 text-xs font-medium text-fg-muted">
                   <span className={`size-1.5 rounded-full ${TYPE_DOT[log.type] || 'bg-line-strong'}`} aria-hidden="true" />
                   {TYPE_LABEL[log.type] || log.type}
                 </span>

@@ -13,12 +13,12 @@ const FILTERS = [
   { value: 'locked', label: 'Free only' },
   { value: 'unlocked', label: 'Unlocked' },
 ]
-const PAGE_SIZE = 15
+const PAGE_SIZE = 10
 
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
-const control = 'h-8 appearance-none rounded-md border border-line bg-surface pr-8 pl-3 text-[13px] text-fg outline-none transition-colors hover:border-line-strong focus-visible:border-fg'
-const pagerButton = 'inline-flex h-8 items-center gap-1 rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
+const control = 'h-9 appearance-none rounded-full border border-line bg-surface pr-8 pl-4 text-[13px] text-fg outline-none transition-colors hover:border-line-strong focus-visible:border-fg'
+const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
 export function LanguageChips({ unlocked }) {
   return (
@@ -53,9 +53,9 @@ function Summary({ label, value, hint, to }) {
       <p className="mt-0.5 min-h-4 text-xs text-fg-subtle">{hint}</p>
     </>
   )
-  const cls = 'bg-surface px-5 py-4'
+  const cls = `${panel} px-5 py-4`
   return to
-    ? <Link to={to} className={`${cls} transition-colors hover:bg-surface-2`}>{body}</Link>
+    ? <Link to={to} className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}>{body}</Link>
     : <div className={cls}>{body}</div>
 }
 
@@ -80,14 +80,14 @@ export default function AdminStudents() {
   const pages = data ? Math.max(Math.ceil(data.total / PAGE_SIZE), 1) : 1
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tighter text-fg">Students</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Students</h2>
         <p className="mt-1 text-sm text-fg-muted">Every learner can open the first 10 questions of each language. Unlock a language here to give a student the rest.</p>
       </header>
 
       {stats.data && (
-        <div className={`grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4 ${panel}`}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Summary label="Students" value={stats.data.students} />
           <Summary label="With extra access" value={stats.data.unlocked} />
           <Summary label="Free only" value={stats.data.locked} />
@@ -105,7 +105,7 @@ export default function AdminStudents() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email"
-            className="h-8 w-full rounded-md border border-line bg-surface pl-9 pr-3 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
+            className="h-9 w-full rounded-full border border-line bg-surface pl-9 pr-4 text-[13px] text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus-visible:border-fg"
           />
         </form>
         <div className="flex flex-wrap items-center gap-2">
@@ -118,14 +118,14 @@ export default function AdminStudents() {
             <option value="active">Status: Active</option>
             <option value="disabled">Status: Disabled</option>
           </Select>
-          <div className="flex h-8 items-center rounded-md border border-line p-0.5" role="group" aria-label="Filter by access">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Filter by access">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
                 type="button"
                 aria-pressed={access === f.value}
                 onClick={() => { setAccess(f.value); setPage(1) }}
-                className={`h-full rounded px-2.5 text-[13px] transition-colors ${access === f.value ? 'bg-fg font-medium text-bg' : 'text-fg-muted hover:text-fg'}`}
+                className={`h-9 rounded-full border px-3.5 text-[13px] transition-colors ${access === f.value ? 'border-fg bg-fg font-medium text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
               >
                 {f.label}
               </button>
@@ -147,10 +147,10 @@ export default function AdminStudents() {
               const online = isOnline(s.lastActiveAt)
               return (
                 <li key={s.id}>
-                  <Link to={`/admin/students/${s.id}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">
+                  <Link to={`/admin/students/${s.id}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:px-5">
                     <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                       <span className="relative">
-                        <Avatar name={s.name} className="size-9 text-xs" />
+                        <Avatar name={s.name} src={s.avatarUrl} className="size-10 text-xs" />
                         <span className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-surface group-hover:border-surface-2 ${online ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
                       </span>
                       <div className="min-w-0">

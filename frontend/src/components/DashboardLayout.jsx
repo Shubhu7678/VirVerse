@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, CircleHelp, LogOut, Search } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import useChatUnread from '../hooks/useChatUnread'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './AuthLayout'
 import Icon, { icons } from './Icon'
@@ -104,6 +105,11 @@ function NavItems({ items, close }) {
               {active && <ActiveBar />}
               <Icon d={item.icon} className={`size-[18px] shrink-0 transition-colors ${active ? 'text-fg' : 'text-fg-subtle group-hover:text-fg'}`} />
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.badge > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-cta px-1.5 font-mono text-[11px] font-semibold text-cta-fg tabular-nums" aria-label={`${item.badge >= 10 ? '10 or more' : item.badge} new messages`}>
+                  {item.badge >= 10 ? '9+' : item.badge}
+                </span>
+              )}
             </>
           )
         }}
@@ -214,7 +220,7 @@ function ProfileCard({ user, isAdmin, streak, close }) {
   )
 }
 
-function Sidebar({ user, logout, isAdmin, close, onSearch, drawer = false }) {
+function Sidebar({ user, logout, isAdmin, close, onSearch, chatUnread = 0, drawer = false }) {
   const { pathname } = useLocation()
   const learner = !isAdmin
   // The same requests the dashboard makes, so they are shared and usually already cached.
@@ -267,10 +273,10 @@ function Sidebar({ user, logout, isAdmin, close, onSearch, drawer = false }) {
         <GroupLabel>Progress &amp; community</GroupLabel>
         <NavItems
           items={[
+            { label: 'Leaderboard', to: '/leaderboard', icon: icons.leaderboard, tour: 'leaderboard' },
+            { label: 'Community chat', to: '/chat', icon: icons.chat, badge: chatUnread },
             // Completed questions live inside this page too (see ProgressTabs), so it stays highlighted there.
             { label: 'Submissions', to: '/submissions', icon: icons.submissions, tour: 'submissions', alsoActive: ['/completed'] },
-            { label: 'Leaderboard', to: '/leaderboard', icon: icons.leaderboard, tour: 'leaderboard' },
-            { label: 'Community chat', to: '/chat', icon: icons.chat },
           ]}
           close={close}
         />
@@ -296,6 +302,7 @@ const iconButton =
 
 export default function DashboardLayout() {
   const { user, logout, isAdmin } = useAuth()
+  const chatUnread = useChatUnread(user?.id)
   const { theme, toggle } = useTheme()
   const [open, setOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -368,9 +375,9 @@ export default function DashboardLayout() {
     { label: 'Dashboard', to: '/dashboard' },
     ...sections.flatMap((section) => section.children.filter((child) => child.to).map((child) => ({ ...child, label: `${section.label} · ${child.label}` }))),
     { label: 'Completed', to: '/completed' },
-    { label: 'Submissions', to: '/submissions' },
     { label: 'Leaderboard', to: '/leaderboard' },
     { label: 'Community chat', to: '/chat' },
+    { label: 'Submissions', to: '/submissions' },
     { label: 'Settings', to: '/settings' },
     { label: 'Profile', to: '/profile' },
   ]
@@ -379,8 +386,8 @@ export default function DashboardLayout() {
     .sort((a, b) => b.to.length - a.to.length)[0]
   const pageTitle = activeItem?.label ?? 'VirVerse'
   const closeMenu = () => setOpen(false)
-  const sidebar = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} />
-  const drawer = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} drawer />
+  const sidebar = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} chatUnread={chatUnread} />
+  const drawer = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} chatUnread={chatUnread} drawer />
   const userName = user?.name?.trim() || 'Learner'
 
   return (

@@ -42,6 +42,14 @@ export async function listMessages(req, res) {
   res.json({ messages: newer.map((m) => view(m, req.user._id)), full: false, rev: state.rev });
 }
 
+// How many messages from other people arrived after `since` (ms since epoch). Capped, so it stays one cheap query.
+export async function unreadCount(req, res) {
+  const since = new Date(Number(req.query.since));
+  if (Number.isNaN(since.getTime())) return res.status(400).json({ message: 'since is required' });
+  const count = await ChatMessage.countDocuments({ createdAt: { $gt: since }, user: { $ne: req.user._id } }).limit(10);
+  res.json({ count });
+}
+
 export async function sendMessage(req, res) {
   if (req.user.isDemo) return res.status(403).json({ message: 'Create an account to chat. Demo sessions can only read.' });
   if (req.user.chatMutedUntil && req.user.chatMutedUntil > new Date()) {

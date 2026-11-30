@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { body } from 'express-validator';
-import { deleteMessage, imageUploadSignature, listMessages, muteUser, presence, reactToMessage, sendMessage } from '../controllers/chatController.js';
+import { deleteMessage, imageUploadSignature, listMessages, muteUser, presence, reactToMessage, sendMessage, unreadCount } from '../controllers/chatController.js';
 import protect from '../middleware/auth.js';
 import requireAdmin from '../middleware/admin.js';
 import { handleValidation } from '../middleware/validate.js';
@@ -20,6 +20,7 @@ router.post('/', protect, burstLimiter, minuteLimiter, body('text').optional({ v
 router.post('/upload-signature', protect, requireAdmin, readLimiter, imageUploadSignature);
 const reactLimiter = rateLimit({ windowMs: 60 * 1000, limit: 40, keyGenerator: perUser, standardHeaders: true, legacyHeaders: false, message: { message: 'Slow down for a moment.' } });
 router.post('/:id/react', protect, reactLimiter, reactToMessage);
+router.get('/unread', protect, readLimiter, unreadCount);
 router.get('/presence', protect, readLimiter, presence);
 router.delete('/:id', protect, deleteMessage);
 router.post('/mute/:userId', protect, requireAdmin, muteUser);

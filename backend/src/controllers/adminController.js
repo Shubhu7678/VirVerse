@@ -30,6 +30,7 @@ const toStudent = (u, solved) => ({
   id: u._id,
   name: u.name,
   email: u.email,
+  avatarUrl: u.avatarUrl ?? null,
   unlockedLanguages: u.unlockedLanguages ?? [],
   points: u.points ?? 0,
   level: u.level ?? 1,
@@ -87,12 +88,30 @@ export async function listStudents(req, res) {
   res.json({ students: users.map((u) => toStudent(u, solved)), total, page, limit });
 }
 
+// One student's submissions, newest first, a page at a time (8 by default, never more than 30).
+export async function listStudentSubmissions(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found' });
+  const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 30);
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const filter = { user: req.params.id };
+  const [rows, total] = await Promise.all([
+    Submission.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('task', 'title slug language difficulty').lean(),
+    Submission.countDocuments(filter),
+  ]);
+  res.json({
+    submissions: rows.filter((s) => s.task).map((s) => ({ id: s._id, status: s.status, passedCount: s.passedCount, totalCount: s.totalCount, createdAt: s.createdAt, task: s.task })),
+    total,
+    page,
+    limit,
+  });
+}
+
 export async function getStudent(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found' });
   const user = await User.findOne({ _id: req.params.id, ...studentFilter }).lean();
   if (!user) return res.status(404).json({ message: 'Student not found' });
 
-  const [totals, accepted, recent] = await Promise.all([
+  const [totals, accepted] = await Promise.all([
     Task.aggregate([{ $group: { _id: { language: { $ifNull: ['$language', 'c'] }, category: '$category' }, total: { $sum: 1 } } }]),
     Submission.aggregate([
       { $match: { user: user._id, status: 'Accepted' } },
@@ -101,7 +120,6 @@ export async function getStudent(req, res) {
       { $unwind: '$task' },
       { $group: { _id: { language: { $ifNull: ['$task.language', 'c'] }, category: '$task.category' }, solved: { $sum: 1 } } },
     ]),
-    Submission.find({ user: user._id }).sort({ createdAt: -1 }).limit(15).populate('task', 'title slug language difficulty').lean(),
   ]);
 
   const solvedBy = new Map(accepted.map((r) => [`${r._id.language}:${r._id.category}`, r.solved]));
@@ -118,14 +136,6 @@ export async function getStudent(req, res) {
   res.json({
     student: toStudent(user, new Map(languages.map((l) => [`${user._id}:${l.language}`, l.solved]))),
     languages,
-    recent: recent.filter((s) => s.task).map((s) => ({
-      id: s._id,
-      status: s.status,
-      passedCount: s.passedCount,
-      totalCount: s.totalCount,
-      createdAt: s.createdAt,
-      task: s.task,
-    })),
   });
 }
 
