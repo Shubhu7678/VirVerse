@@ -35,6 +35,8 @@ function Workspace({ task, assignmentId }) {
   const [code, setCode] = useState(() => localStorage.getItem(draftKey(user.id, task.slug)) ?? task.starterCode)
   const [stdin, setStdin] = useState('')
   const [tab, setTab] = useState('input')
+  // Below the desktop width the problem and the code take turns on screen, instead of one long page.
+  const [pane, setPane] = useState('problem')
   const [inputNotice, setInputNotice] = useState('')
   const { theme, toggle: toggleTheme } = useTheme()
 
@@ -209,9 +211,29 @@ function Workspace({ task, assignmentId }) {
         </div>
       </header>
 
+      <div role="tablist" aria-label="Question view" className="sticky top-14 z-20 flex gap-2 border-b border-line bg-surface px-4 py-2 lg:hidden">
+        {[['problem', 'Problem'], ['code', 'Code']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={pane === id}
+            onClick={() => setPane(id)}
+            className={`h-9 flex-1 rounded-full border text-[13px] font-medium transition-colors ${pane === id ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row" ref={layoutRef} style={{ '--left': `${split * 100}%` }}>
-        <section data-tour="ide-problem" className="max-h-[45vh] min-h-70 overflow-auto bg-surface lg:max-h-none lg:w-(--left) lg:flex-none">
+        <section data-tour="ide-problem" className={`min-h-70 overflow-auto bg-surface lg:w-(--left) lg:flex-none ${pane === 'code' ? 'max-lg:hidden' : ''}`}>
           <ProblemPanel task={task} status={status} />
+          <div className="border-t border-line p-4 lg:hidden">
+            <Button type="button" onClick={() => setPane('code')} fullWidth>
+              Start coding <Icon d={icons.arrow} className="size-4" />
+            </Button>
+          </div>
         </section>
 
         <ResizeHandle
@@ -223,13 +245,13 @@ function Workspace({ task, assignmentId }) {
         <section
           ref={rightRef}
           style={{ '--console': `${consoleSize * 100}%` }}
-          className="flex h-[min(45rem,90dvh)] min-h-0 min-w-0 flex-none flex-col border-t border-line lg:h-auto lg:flex-1 lg:border-t-0"
+          className={`flex h-[calc(100dvh-8.5rem)] min-h-[28rem] min-w-0 flex-none flex-col border-t border-line lg:h-auto lg:min-h-0 lg:flex-1 lg:border-t-0 ${pane === 'problem' ? 'max-lg:hidden' : ''}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2">
             <div className="flex items-center gap-2 rounded-md bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg">
               main.{fileExtension}
             </div>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto">
               <div className="flex items-center" role="group" aria-label="Editor font size">
                 <ToolButton onClick={() => changeFont(-1)} disabled={fontSize <= 10} label="Decrease font size"><Minus className="size-4" aria-hidden="true" /></ToolButton>
                 <span aria-live="polite" className="w-6 text-center font-mono text-xs text-fg-muted tabular-nums">{fontSize}</span>

@@ -161,19 +161,19 @@ function Podium({ entries }) {
           <li
             key={e.id}
             aria-label={`Place ${e.rank}`}
-            className={`flex flex-col gap-4 p-5 ${panel} ${first ? 'sm:order-2 sm:pt-8' : e.rank === 2 ? 'sm:order-1' : 'sm:order-3'} ${e.you ? 'border-fg' : first ? 'border-line-strong' : ''}`}
+            className={`flex flex-col gap-4 p-5 max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-3.5 ${panel} ${first ? 'sm:order-2 sm:pt-8' : e.rank === 2 ? 'sm:order-1' : 'sm:order-3'} ${e.you ? 'border-fg' : first ? 'border-line-strong' : ''}`}
           >
-            <div className="flex items-center justify-between">
-              <span className={`inline-flex items-center gap-1.5 text-xs text-fg-subtle ${mono}`}>
+            <div className="flex items-center justify-between max-sm:contents">
+              <span className={`inline-flex w-8 shrink-0 items-center gap-1.5 text-xs text-fg-subtle ${mono}`}>
                 {first && <Crown className="size-3.5 text-warn" aria-hidden="true" />}#{e.rank}
               </span>
-              <Badge>Lv {e.level}</Badge>
+              <span className="max-sm:hidden"><Badge>Lv {e.level}</Badge></span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3 max-sm:flex-1">
               <Avatar name={e.name} src={e.avatarUrl} className={first ? 'size-12 text-base' : 'size-10 text-sm'} />
               <p className="min-w-0 truncate text-sm font-medium text-fg">{e.name}{e.you && <YouTag />}</p>
             </div>
-            <p className={`font-semibold tracking-tighter text-fg ${mono} ${first ? 'text-4xl' : 'text-3xl'}`}>
+            <p className={`font-semibold tracking-tighter text-fg ${mono} ${first ? 'text-4xl' : 'text-3xl'} max-sm:text-xl`}>
               {e.points}
               <span className="ml-1.5 font-sans text-xs font-normal tracking-normal text-fg-subtle">pts</span>
             </p>
@@ -221,7 +221,7 @@ function StudentsTable({ data, level, onLevelChange, page, onPage, onJump, perio
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-left">
+        <table className="w-full text-left">
           <caption className="sr-only">Students ranked by points</caption>
           <thead>
             <tr className="border-y border-line bg-surface-2 text-xs text-fg-subtle">
@@ -241,7 +241,7 @@ function StudentsTable({ data, level, onLevelChange, page, onPage, onJump, perio
               return (
                 <tr key={e.id} aria-current={e.you ? 'true' : undefined} className={`transition-colors hover:bg-surface-2 ${e.you ? 'bg-surface-2 shadow-[inset_2px_0_0_var(--color-fg)]' : ''}`}>
                   <td className={`w-16 py-3 text-center text-[13px] ${e.rank <= 3 ? 'font-semibold text-fg' : 'text-fg-subtle'} ${mono}`}>{e.rank}</td>
-                  <td className="px-2 py-3">
+                  <td className="w-full max-w-0 px-2 py-3 sm:w-auto sm:max-w-none">
                     <div className="flex min-w-0 items-center gap-3">
                       <Avatar name={e.name} src={e.avatarUrl} />
                       <div className="min-w-0">
@@ -330,7 +330,7 @@ export default function Leaderboard() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tighter text-fg">Leaderboard</h1>
+          <h1 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">Leaderboard</h1>
           <p className="mt-1 text-sm text-fg-muted">
             {periodValue
               ? `Points earned ${period.noun}. ${data?.resetsAt ? `The board resets in ${timeLeft(data.resetsAt)}.` : ''}`

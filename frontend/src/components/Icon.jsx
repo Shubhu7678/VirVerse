@@ -19,6 +19,7 @@ import {
   Paintbrush,
   Sun,
   Terminal,
+  Trophy,
   User,
   X,
 } from 'lucide-react'
@@ -51,6 +52,7 @@ export default function Icon({ d, className = 'size-5' }) {
 export const icons = {
   dashboard: LayoutDashboard,
   chat: MessageSquare,
+  leaderboard: Trophy,
   settings: Palette,
   code: Code,
   tasks: ListChecks,

@@ -130,7 +130,7 @@ export function PythonGuideIndex() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="max-w-2xl">
         <p className={sectionLabel}>Python · Beginner guide</p>
-        <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">Learn Python from zero</h2>
+        <h2 className="mt-1.5 text-xl font-semibold tracking-tighter text-fg sm:text-2xl">Learn Python from zero</h2>
         <p className="mt-1 text-sm text-fg-muted">{lessons.length} short lessons for people who have never written code. Read a lesson, check yourself, then solve the question that goes with it.</p>
       </header>
 
@@ -440,7 +440,7 @@ function Lesson({ data, lessons }) {
           <ArrowLeft className="size-4" aria-hidden="true" /> All lessons
         </Link>
         <p className={`mt-4 text-xs text-fg-subtle lg:mt-0 ${mono}`}>{lesson.section} · Lesson {lesson.n} of {lesson.total} · {lesson.minutes} min</p>
-        <h2 className="mt-1.5 text-2xl font-semibold tracking-tighter text-fg">{lesson.title}</h2>
+        <h2 className="mt-1.5 text-xl font-semibold tracking-tighter text-fg sm:text-2xl">{lesson.title}</h2>
         <div className="mt-4 rounded-md border border-line bg-surface-2 p-4">
           <p className={sectionLabel}>In plain words</p>
           <p className="mt-1.5 text-sm leading-relaxed text-fg">{lesson.intro}</p>

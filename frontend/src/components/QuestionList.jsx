@@ -176,12 +176,12 @@ export default function QuestionList({
             return (
               <li
                 key={t.id}
-                className={`group relative flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl border border-line px-4 py-2.5 transition-colors focus-within:border-line-strong hover:border-line-strong hover:bg-surface-2 ${isNext ? 'bg-surface-2' : 'bg-surface'}`}
+                className={`group relative flex items-center gap-x-3 rounded-xl border sm:gap-x-3.5 border-line px-4 py-2.5 transition-colors focus-within:border-line-strong hover:border-line-strong hover:bg-surface-2 ${isNext ? 'bg-surface-2' : 'bg-surface'}`}
               >
                 <StatusIcon status={t.status} />
-                <span className={`w-6 shrink-0 text-xs text-fg-subtle ${mono}`}>{String(t.questionOrder).padStart(2, '0')}</span>
-                {showTopic && <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-base" aria-hidden="true">{topicEmoji(t.category)}</span>}
-                <div className="min-w-0 flex-1 basis-56">
+                <span className={`w-6 shrink-0 text-xs text-fg-subtle max-sm:hidden ${mono}`}>{String(t.questionOrder).padStart(2, '0')}</span>
+                {showTopic && <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-base max-sm:hidden" aria-hidden="true">{topicEmoji(t.category)}</span>}
+                <div className="min-w-0 flex-1">
                   <Link to={taskPath(language, t.slug)} aria-label={`${meta.action} ${t.title}`} className={`block truncate text-sm font-medium after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none ${t.status === 'completed' ? 'text-fg-muted' : 'text-fg'}`}>
                     {t.title}
                   </Link>
@@ -193,13 +193,13 @@ export default function QuestionList({
                     </p>
                   )}
                 </div>
-                {isNext && <span className="rounded-full bg-fg px-2 py-px text-[11px] font-medium text-bg">🚀 Up next</span>}
+                {isNext && <span className="rounded-full bg-fg px-2 py-px text-[11px] font-medium text-bg max-sm:hidden">🚀 Up next</span>}
                 <DifficultyBadge level={t.difficulty} />
                 <span
                   aria-hidden="true"
-                  className={`inline-flex h-8 w-24 items-center justify-center gap-1 rounded-full text-xs font-medium transition-colors ${isNext ? 'bg-cta text-cta-fg' : 'border border-line text-fg-muted group-hover:border-line-strong group-hover:text-fg'}`}
+                  className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full text-xs font-medium transition-colors max-sm:w-8 sm:w-24 ${isNext ? 'bg-cta text-cta-fg' : 'border border-line text-fg-muted group-hover:border-line-strong group-hover:text-fg'}`}
                 >
-                  {meta.action}
+                  <span className="max-sm:hidden">{meta.action}</span>
                   <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </li>

@@ -54,7 +54,7 @@ export default function TopicCard({ topic, language = 'c', index = 0, isNext = f
               <span className="shrink-0 font-mono text-[11px] tabular-nums text-fg-subtle">{completed}/{total} · {levelOf(difficulty)}</span>
             </>
           ) : (
-            <span className="font-mono text-[11px] tabular-nums text-fg-subtle">{count} {count === 1 ? 'question' : 'questions'}{locked ? ' · ask your admin to unlock' : ''}</span>
+            <span className="min-w-0 truncate font-mono text-[11px] tabular-nums text-fg-subtle">{count} {count === 1 ? 'question' : 'questions'}{locked ? ' · ask your admin to unlock' : ''}</span>
           )}
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function TopicCard({ topic, language = 'c', index = 0, isNext = f
   const cls = `group flex items-center gap-3.5 rounded-xl border px-4 py-3 ${isNext ? 'border-line bg-surface-2' : locked ? 'border-dashed border-line-strong bg-surface opacity-75' : 'border-line bg-surface'}`
 
   return (
-    <li style={{ '--i': index }}>
+    <li style={{ '--i': index }} className="min-w-0">
       {interactive ? (
         <Link to={topicPath(language, slug)} aria-label={`${action} ${name}`} className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}>
           {body}

@@ -188,6 +188,8 @@ export default function WebDevelopment() {
   const [completionBusy, setCompletionBusy] = useState(false)
   const [checkAnnouncement, setCheckAnnouncement] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
+  // On phones and small tablets the task, the code and the preview take turns on screen.
+  const [pane, setPane] = useState('task')
   const workspaceRef = useRef(null)
   const checklistRef = useRef(null)
   const saveQueueRef = useRef(Promise.resolve())
@@ -311,7 +313,10 @@ export default function WebDevelopment() {
     setCheckAnnouncement(remaining === 0
       ? 'All task requirements are complete.'
       : `${remaining} task ${remaining === 1 ? 'requirement remains' : 'requirements remain'}. See the checklist for what to add.`)
-    checklistRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    // On small screens the checklist is on the Task view, so go there to show the result.
+    const small = !window.matchMedia('(min-width: 1024px)').matches
+    if (small) setPane('task')
+    setTimeout(() => checklistRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), small ? 60 : 0)
   }, [validation])
 
   const selectTask = (task) => {
@@ -446,8 +451,23 @@ export default function WebDevelopment() {
         </div>
       )}
 
+      <div role="tablist" aria-label="Lesson view" className="sticky top-14 z-20 flex gap-2 border-b border-line bg-surface px-3 py-2 lg:hidden">
+        {[['task', 'Task'], ['code', 'Code'], ['preview', 'Preview']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={pane === id}
+            onClick={() => setPane(id)}
+            className={`h-9 flex-1 rounded-full border text-[13px] font-medium transition-colors ${pane === id ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="flex flex-col gap-5 border-b border-line bg-surface p-4 lg:w-[22rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[25rem]">
+        <aside className={`flex flex-col gap-5 border-b border-line bg-surface p-4 lg:w-[22rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-[25rem] ${pane === 'task' ? '' : 'max-lg:hidden'}`}>
           <Instructions task={activeTask} onOpenDocs={() => setDocsOpen(true)} docsTriggerRef={docsTriggerRef} />
           <div className="border-t border-line pt-4">
             <TaskCheck
@@ -462,9 +482,12 @@ export default function WebDevelopment() {
               earnsPoints={!progressByTask[activeTask.id]?.pointsAwarded}
             />
           </div>
+          <button type="button" onClick={() => setPane('code')} className={`${btnPrimary} h-10 w-full lg:hidden`}>
+            Open the editor <ArrowRight className="size-3.5" aria-hidden="true" />
+          </button>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Workspace">
+        <section className={`flex min-h-0 min-w-0 flex-1 flex-col ${pane === 'task' ? 'max-lg:hidden' : ''}`} aria-label="Workspace">
           <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface-2 px-3">
             <div className="flex items-center gap-3">
               <span className="rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-xs text-fg">index.html</span>
@@ -493,7 +516,7 @@ export default function WebDevelopment() {
           </div>
 
           <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col" style={{ '--preview': `${previewSize * 100}%` }}>
-            <div className="h-80 min-h-0 flex-none lg:h-auto lg:flex-1" aria-label="HTML code editor">
+            <div className={`min-h-0 flex-none max-lg:h-[calc(100dvh-14rem)] lg:h-auto lg:flex-1 ${pane === 'preview' ? 'max-lg:hidden' : ''}`} aria-label="HTML code editor">
               <CodeEditor
                 language="html"
                 value={code}
@@ -509,7 +532,7 @@ export default function WebDevelopment() {
               containerRef={workspaceRef}
               onChange={(ratio) => setPreviewSize(clamp(ratio, 0.2, 0.7))}
             />
-            <div className="flex h-72 min-h-0 flex-none flex-col border-t border-line lg:h-auto lg:basis-(--preview) lg:border-t-0" aria-label="Live browser preview">
+            <div className={`flex min-h-0 flex-none flex-col border-t border-line max-lg:h-[calc(100dvh-14rem)] lg:h-auto lg:basis-(--preview) lg:border-t-0 ${pane === 'code' ? 'max-lg:hidden' : ''}`} aria-label="Live browser preview">
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-surface-2 px-3">
                 <span className="text-xs text-fg-muted">Preview</span>
                 <span className="text-xs text-fg-subtle">Scripts are turned off here</span>

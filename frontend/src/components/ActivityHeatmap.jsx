@@ -1,5 +1,5 @@
 const mono = 'font-mono tabular-nums'
-const panel = 'rounded-md border border-line bg-surface'
+const panel = 'rounded-2xl border border-line bg-surface'
 
 const dateKey = (date) => date.toISOString().slice(0, 10)
 
@@ -50,8 +50,12 @@ export default function ActivityHeatmap({ asOf, activity }) {
   }
 
   const { submissions: yearTotal, activeDays } = getActivitySummary(asOf, activity)
+  // A month that only has a sliver of its first week in view gets no label, so it cannot sit on top of the next one.
+  const firstMonth = weeks[0][0].date.getUTCMonth()
+  const firstMonthWeeks = weeks.findIndex((week) => week[0].date.getUTCMonth() !== firstMonth)
   const monthLabels = weeks.map((week, index) => {
     const month = week[0].date.getUTCMonth()
+    if (index === 0 && firstMonthWeeks !== -1 && firstMonthWeeks < 3) return ''
     return index === 0 || month !== weeks[index - 1][0].date.getUTCMonth()
       ? new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(week[0].date)
       : ''
@@ -99,14 +103,14 @@ export default function ActivityHeatmap({ asOf, activity }) {
               ))}
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
-            <span className="mr-1">Less</span>
-            {[0, 1, 2, 3, 4].map((count) => (
-              <span key={count} aria-hidden="true" className={`size-3 rounded-[2px] ${levelClass(count)}`} />
-            ))}
-            <span className="ml-1">More</span>
-          </div>
         </div>
+      </div>
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
+        <span className="mr-1">Less</span>
+        {[0, 1, 2, 3, 4].map((count) => (
+          <span key={count} aria-hidden="true" className={`size-3 rounded-[2px] ${levelClass(count)}`} />
+        ))}
+        <span className="ml-1">More</span>
       </div>
     </section>
   )

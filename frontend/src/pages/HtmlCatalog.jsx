@@ -321,9 +321,9 @@ function CourseOverview({ completedCount, progress, loading, error }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">🌐</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface text-2xl sm:text-3xl" aria-hidden="true">🌐</span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tighter text-fg">HTML basics</h1>
+          <h1 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">HTML basics</h1>
           <p className="mt-0.5 text-sm text-fg-muted">Build web pages step by step. Short lessons with a live editor and preview.</p>
         </div>
       </header>
@@ -337,7 +337,7 @@ function CourseOverview({ completedCount, progress, loading, error }) {
         </div>
 
         {/* Side column: the next step first (also first on phones), then progress and the section list. */}
-        <div className="space-y-6 max-lg:order-first">
+        <div className="grid gap-6 max-lg:order-first md:max-lg:grid-cols-2 lg:block lg:space-y-6">
           {known && <UpNextCard nextActivity={nextActivity} completedCount={completedCount} />}
           <ProgressCard completedCount={completedCount} known={known} progress={progress} />
           <SectionList activeId={activeSection.id} onSelect={setPicked} progress={progress} known={known} />

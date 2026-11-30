@@ -20,9 +20,9 @@ export default function Settings() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">⚙️</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface text-2xl sm:text-3xl" aria-hidden="true">⚙️</span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tighter text-fg">Settings</h1>
+          <h1 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">Settings</h1>
           <p className="mt-0.5 text-sm text-fg-muted">Make VirVerse work the way you like.</p>
         </div>
       </header>

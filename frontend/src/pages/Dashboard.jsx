@@ -180,9 +180,9 @@ export default function Dashboard() {
       )}
 
       <header className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface text-3xl" aria-hidden="true">🏠</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface text-2xl sm:text-3xl" aria-hidden="true">🏠</span>
         <div className="min-w-0">
-          <h2 className="text-2xl font-semibold tracking-tighter text-fg">{greeting()}, {firstName} <span className="chat-wave" aria-hidden="true">👋</span></h2>
+          <h2 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">{greeting()}, {firstName} <span className="chat-wave" aria-hidden="true">👋</span></h2>
           <p className="mt-0.5 text-sm text-fg-muted">
             {continueTask?.attempted ? 'You have a question in progress. Pick it up below.' : continueTask ? 'Start your next question or choose a path.' : 'You have finished every available question.'}
           </p>
@@ -282,7 +282,7 @@ export default function Dashboard() {
         </div>
 
         {/* Side column: the one thing to do next comes first, so it is visible without scrolling on every screen. */}
-        <div className="space-y-6 max-lg:order-first">
+        <div className="grid gap-6 max-lg:order-first md:max-lg:grid-cols-2 lg:block lg:space-y-6">
           <section aria-label="Continue learning" className={`p-5 ${panel}`}>
             {continueTask ? (
               <>
@@ -305,7 +305,7 @@ export default function Dashboard() {
 
           {streak && <StreakCard streak={streak} />}
 
-          <section aria-label="Level" className={`flex items-center gap-4 p-5 ${panel}`}>
+          <section aria-label="Level" className={`flex items-center gap-4 p-5 md:max-lg:col-span-2 ${panel}`}>
             <ProgressRing percent={levelProgress} size={56} stroke={4} label="Progress to next level">{levelProgress}%</ProgressRing>
             <div className="min-w-0">
               <p className="text-sm font-medium text-fg">Level {level}</p>
@@ -313,7 +313,7 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <section aria-label="Shortcuts" className="space-y-3">
+          <section aria-label="Shortcuts" className="space-y-3 md:max-lg:col-span-2">
             <SectionHeading>⚡ Shortcuts</SectionHeading>
             <ul className={`divide-y divide-line overflow-hidden ${panel}`}>
               {SHORTCUTS.map(({ label, hint, to, icon: ShortcutIcon }) => (

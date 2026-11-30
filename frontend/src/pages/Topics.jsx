@@ -63,9 +63,9 @@ export default function Topics({ language = 'c' }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-surface font-mono text-lg font-semibold text-fg" aria-hidden="true">{language === 'javascript' ? 'JS' : language === 'python' ? 'Py' : 'C'}</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface font-mono text-base font-semibold text-fg sm:text-lg" aria-hidden="true">{language === 'javascript' ? 'JS' : language === 'python' ? 'Py' : 'C'}</span>
         <div className="min-w-0">
-          <h2 className="text-2xl font-semibold tracking-tighter text-fg">{title} programming</h2>
+          <h2 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">{title} programming</h2>
           <p className="mt-0.5 text-sm text-fg-muted">Build a strong foundation in {title}, from the basics to advanced concepts.</p>
         </div>
       </header>
@@ -137,7 +137,7 @@ export default function Topics({ language = 'c' }) {
         </div>
 
         {/* Side column: the next step first (also first on phones), then progress and shortcuts. */}
-        <div className="space-y-6 max-lg:order-first">
+        <div className="grid gap-6 max-lg:order-first md:max-lg:grid-cols-2 lg:block lg:space-y-6">
           <section aria-label="Continue learning" className={`p-5 ${panel}`}>
             {nextTask ? (
               <>
@@ -162,7 +162,7 @@ export default function Topics({ language = 'c' }) {
             </div>
           </section>
 
-          <section aria-label="Shortcuts" className="space-y-3">
+          <section aria-label="Shortcuts" className="space-y-3 md:max-lg:col-span-2">
             <h2 className="text-sm font-medium text-fg">Shortcuts</h2>
             <ul className={`divide-y divide-line overflow-hidden ${panel}`}>
               {shortcuts.map(({ label, hint, to, icon: ShortcutIcon }) => (

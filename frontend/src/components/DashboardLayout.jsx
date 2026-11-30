@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ChevronDown, CircleHelp, LogOut } from 'lucide-react'
+import { ChevronDown, CircleHelp, LogOut, Search } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './AuthLayout'
@@ -8,6 +8,12 @@ import Icon, { icons } from './Icon'
 import Tooltip from './ui/Tooltip'
 import Avatar from './ui/Avatar'
 import ProductTour from './ProductTour'
+import QuickSearch from './QuickSearch'
+import ProgressRing from './ui/ProgressRing'
+import useAsync from '../hooks/useAsync'
+import { fetchOverview } from '../api/tasks'
+import { fetchSubmissionActivity } from '../api/execute'
+import { getStreak } from '../utils/streak'
 import { STUDENT_TOUR, ADMIN_TOUR } from '../data/tourSteps'
 import { getPageTour } from '../data/pageTours'
 import { LoadingBlock } from './States'
@@ -73,38 +79,51 @@ const sections = [
   },
 ]
 
-const rowBase = 'flex w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors'
+const rowBase = 'group relative flex w-full items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-colors'
 
 const itemClass = ({ isActive }) =>
-  `${rowBase} h-8 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
+  `${rowBase} h-10 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`
 
 const childClass = ({ isActive }) =>
-  `-ml-px flex h-7 items-center border-l pr-3 pl-3 text-[13px] transition-colors ${
-    isActive ? 'border-fg font-medium text-fg' : 'border-transparent text-fg-muted hover:border-line-strong hover:text-fg'
+  `flex h-8 items-center rounded-lg pr-3 pl-3 text-[13px] transition-colors ${
+    isActive ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'
   }`
+
+// The page you are on gets a short bar on its left edge.
+const ActiveBar = () => <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-fg" aria-hidden="true" />
 
 function NavItems({ items, close }) {
   const { pathname } = useLocation()
   return items.map((item) => (
     <li key={item.to} data-tour={item.tour}>
       <NavLink to={item.to} end={item.end} className={(state) => itemClass({ isActive: state.isActive || Boolean(item.alsoActive?.includes(pathname)) })} onClick={close} onMouseEnter={() => prefetchRoute(item.to)} onFocus={() => prefetchRoute(item.to)}>
-        <Icon d={item.icon} className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        {({ isActive }) => {
+          const active = isActive || Boolean(item.alsoActive?.includes(pathname))
+          return (
+            <>
+              {active && <ActiveBar />}
+              <Icon d={item.icon} className={`size-[18px] shrink-0 transition-colors ${active ? 'text-fg' : 'text-fg-subtle group-hover:text-fg'}`} />
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            </>
+          )
+        }}
       </NavLink>
     </li>
   ))
 }
 
 function GroupLabel({ children }) {
-  return <li className="px-2.5 pt-5 pb-1.5 text-xs font-medium text-fg-subtle first:pt-1">{children}</li>
+  return <li className="px-3 pt-6 pb-1.5 text-[11px] font-medium tracking-[0.14em] text-fg-subtle uppercase first:pt-1">{children}</li>
 }
 
-function NavSection({ section, pathname, close }) {
+// One learning track: name, how far you are, and its pages when opened.
+function NavSection({ section, pathname, close, stat }) {
   const active = section.match(pathname)
   // A manual toggle only applies to the page it was made on; navigating re-syncs with the route.
   const [manual, setManual] = useState({ pathname, open: active })
   const open = manual.pathname === pathname ? manual.open : active
   const panelId = `nav-${section.id}`
+  const percent = stat?.total ? Math.round((stat.completed / stat.total) * 100) : null
 
   return (
     <li data-tour={section.id}>
@@ -113,19 +132,28 @@ function NavSection({ section, pathname, close }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setManual({ pathname, open: !open })}
-        className={`${rowBase} h-8 ${active ? 'text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}
+        className={`${rowBase} h-12 ${active ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`}
       >
-        <Icon d={section.icon} className={`size-4 shrink-0 ${active ? 'text-fg' : ''}`} />
-        <span className="flex-1 text-left">{section.label}</span>
-        <ChevronDown className={`size-3.5 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        {active && <ActiveBar />}
+        {/* The track's icon, with a ring around it that fills as you complete its questions. */}
+        <ProgressRing percent={percent ?? 0} size={32} stroke={2.5} label={`${section.label} progress`}>
+          <Icon d={section.icon} className={`size-3.5 ${active ? 'text-fg' : 'text-fg-muted group-hover:text-fg'}`} />
+        </ProgressRing>
+        <span className="min-w-0 flex-1 text-left">
+          <span className="block truncate leading-tight">{section.label}</span>
+          <span className="block font-mono text-[11px] font-normal text-fg-subtle tabular-nums">
+            {percent === null ? 'Not started' : `${stat.completed}/${stat.total} done`}
+          </span>
+        </span>
+        <ChevronDown className={`size-3.5 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       <div id={panelId} className={`grid transition-[grid-template-rows] duration-200 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden" inert={!open}>
-          <ul className="mt-0.5 mb-1 ml-[18px] border-l border-line pl-2.5">
+          <ul className="mt-1 mb-1.5 ml-[21px] space-y-0.5 border-l border-line pl-2">
             {section.children.map((child) => (
               <li key={child.label}>
                 {child.soon ? (
-                  <div className="-ml-px flex h-7 items-center justify-between border-l border-transparent pr-2 pl-3 text-[13px] text-fg-subtle" aria-disabled="true">
+                  <div className="flex h-8 items-center justify-between rounded-lg pr-2 pl-3 text-[13px] text-fg-subtle" aria-disabled="true">
                     {child.label}
                     <span className="rounded-full border border-line px-1.5 py-px text-[11px]">Soon</span>
                   </div>
@@ -143,81 +171,147 @@ function NavSection({ section, pathname, close }) {
   )
 }
 
-function Sidebar({ user, logout, isAdmin, close }) {
+const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
+
+// You at a glance: a ring of progress to your next level around your photo, plus your streak.
+function ProfileCard({ user, isAdmin, streak, close }) {
+  const name = user?.name?.trim() || 'Learner'
+  const points = user?.points ?? 0
+  const level = user?.level ?? 1
+  const plain = isAdmin || user?.isDemo
+  return (
+    <Link
+      to="/profile"
+      data-tour="profile"
+      onClick={close}
+      aria-label={`Open your profile, signed in as ${name}`}
+      className="mx-3 mt-2 block rounded-2xl border border-line bg-surface-2 p-3 transition-colors hover:border-line-strong"
+    >
+      <span className="flex items-center gap-3">
+        {plain ? (
+          <Avatar name={name} src={user?.avatarUrl} className="size-11 text-sm" />
+        ) : (
+          <ProgressRing percent={points % 100} size={48} stroke={3} label="Progress to your next level">
+            <Avatar name={name} src={user?.avatarUrl} className="size-9 text-xs" />
+          </ProgressRing>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-medium text-fg">{name}</span>
+          <span className="block truncate text-xs text-fg-subtle">
+            {isAdmin ? 'Admin' : user?.isDemo ? 'Demo account' : <><span className="font-mono tabular-nums">Level {level}</span> · <span className="font-mono tabular-nums">{points}</span> pts</>}
+          </span>
+        </span>
+      </span>
+      {!plain && streak && (
+        <span className="mt-3 flex items-center gap-2 border-t border-line pt-2.5 text-xs text-fg-muted">
+          <span className={streak.current > 0 ? '' : 'opacity-40 grayscale'} aria-hidden="true">🔥</span>
+          {streak.current > 0
+            ? <><span className="font-mono font-medium text-fg tabular-nums">{streak.current}</span> day streak{streak.atRisk ? ' · submit today to keep it' : ''}</>
+            : 'No streak yet. Submit a solution today.'}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+function Sidebar({ user, logout, isAdmin, close, onSearch, drawer = false }) {
   const { pathname } = useLocation()
-  const userName = user?.name?.trim() || 'Learner'
+  const learner = !isAdmin
+  // The same requests the dashboard makes, so they are shared and usually already cached.
+  const overview = useAsync(learner ? fetchOverview : () => Promise.resolve(null), learner ? 'overview' : 'sidebar-no-overview')
+  const activity = useAsync(learner ? fetchSubmissionActivity : () => Promise.resolve(null), learner ? 'profile-submission-activity' : 'sidebar-no-activity')
+  const streak = activity.data ? getStreak(activity.data.asOf, activity.data.activity) : null
 
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-surface">
-      <div className="flex h-14 shrink-0 items-center border-b border-line px-4">
+      <div className="flex h-14 shrink-0 items-center pr-3 pl-4">
         <Link to="/dashboard" onClick={close} className="rounded-md" aria-label="VirVerse dashboard">
           <Logo />
         </Link>
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={() => { close(); onSearch() }}
+          aria-label="Search pages"
+          title={`Search pages (${isMac ? '⌘' : 'Ctrl'} K)`}
+          className="grid size-9 place-items-center rounded-xl border border-line text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg"
+        >
+          <Search className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        {drawer && (
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close menu"
+            className="ml-2 grid size-9 place-items-center rounded-xl border border-line text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg"
+          >
+            <Icon d={icons.close} className="size-4" />
+          </button>
+        )}
       </div>
+
+      <ProfileCard user={user} isAdmin={isAdmin} streak={streak} close={close} />
 
       <ul className="sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {isAdmin && (
           <>
             <GroupLabel>Admin</GroupLabel>
             <NavItems items={adminNav} close={close} />
-            <GroupLabel>Learning</GroupLabel>
           </>
         )}
         <NavItems items={[{ label: 'Dashboard', to: '/dashboard', icon: icons.dashboard, tour: 'dashboard' }]} close={close} />
         <GroupLabel>Learn</GroupLabel>
         {sections.map((section) => (
-          <NavSection key={section.id} section={section} pathname={pathname} close={close} />
+          <NavSection key={section.id} section={section} pathname={pathname} close={close} stat={overview.data?.[section.id]} />
         ))}
-        <GroupLabel>Progress</GroupLabel>
+        <GroupLabel>Progress &amp; community</GroupLabel>
         <NavItems
           items={[
             // Completed questions live inside this page too (see ProgressTabs), so it stays highlighted there.
             { label: 'Submissions', to: '/submissions', icon: icons.submissions, tour: 'submissions', alsoActive: ['/completed'] },
-            { label: 'Leaderboard', to: '/leaderboard', icon: icons.dashboard, tour: 'leaderboard' },
+            { label: 'Leaderboard', to: '/leaderboard', icon: icons.leaderboard, tour: 'leaderboard' },
             { label: 'Community chat', to: '/chat', icon: icons.chat },
-            { label: 'Settings', to: '/settings', icon: icons.settings },
           ]}
           close={close}
         />
       </ul>
 
-      <div className="flex shrink-0 items-center gap-1 border-t border-line p-3">
-        <NavLink
-          to="/profile"
-          data-tour="profile"
-          onClick={close}
-          aria-label={`Open your profile, signed in as ${userName}`}
-          className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1.5 transition-colors ${isActive ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
-        >
-          <Avatar name={userName} src={user?.avatarUrl} className="size-8 text-xs" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium text-fg">{userName}</span>
-            <span className="block truncate text-xs text-fg-subtle">{user?.email}</span>
-          </span>
-        </NavLink>
-        <Tooltip label="Sign out" side="top" align="end">
-          <button
-            type="button"
-            onClick={logout}
-            aria-label="Sign out"
-            className="grid size-8 shrink-0 place-items-center rounded-md text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger"
-          >
-            <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        </Tooltip>
+      <div className="shrink-0 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <ul className="space-y-0.5">
+          <NavItems items={[{ label: 'Settings', to: '/settings', icon: icons.settings }]} close={close} />
+          <li>
+            <button type="button" onClick={logout} className={`${rowBase} h-10 text-fg-muted hover:bg-danger-soft hover:text-danger`}>
+              <LogOut className="size-[18px] shrink-0 text-fg-subtle group-hover:text-danger" strokeWidth={1.75} aria-hidden="true" />
+              <span className="flex-1 text-left">Sign out</span>
+            </button>
+          </li>
+        </ul>
       </div>
     </nav>
   )
 }
 
 const iconButton =
-  'flex size-8 items-center justify-center rounded-md border border-line bg-transparent text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg'
+  'flex size-10 items-center justify-center rounded-md border border-line bg-transparent sm:size-8 text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg'
 
 export default function DashboardLayout() {
   const { user, logout, isAdmin } = useAuth()
   const { theme, toggle } = useTheme()
   const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const location = useLocation()
+
+  // Ctrl or Cmd + K opens the page search from anywhere.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((value) => !value)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   // While the mobile menu is open: Escape closes it and the page behind does not scroll.
   useEffect(() => {
@@ -285,7 +379,8 @@ export default function DashboardLayout() {
     .sort((a, b) => b.to.length - a.to.length)[0]
   const pageTitle = activeItem?.label ?? 'VirVerse'
   const closeMenu = () => setOpen(false)
-  const sidebar = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} />
+  const sidebar = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} />
+  const drawer = <Sidebar user={user} logout={logout} isAdmin={isAdmin} close={closeMenu} onSearch={() => setSearchOpen(true)} drawer />
   const userName = user?.name?.trim() || 'Learner'
 
   return (
@@ -297,8 +392,8 @@ export default function DashboardLayout() {
       {open && (
         <div className="dashboard-mobile-nav fixed inset-0 z-50">
           <button className="absolute inset-0" style={{ background: 'var(--overlay)' }} onClick={closeMenu} aria-label="Close navigation" />
-          <aside role="dialog" aria-modal="true" aria-label="Navigation" className="animate-pop absolute inset-y-0 left-0 w-64 border-r border-line shadow-pop">
-            {sidebar}
+          <aside role="dialog" aria-modal="true" aria-label="Navigation" className="animate-pop absolute inset-y-0 left-0 w-[min(19rem,88vw)] border-r border-line shadow-pop">
+            {drawer}
           </aside>
         </div>
       )}
@@ -333,6 +428,7 @@ export default function DashboardLayout() {
       </header>
 
       <ProductTour steps={tourSteps} open={tourOpen} onClose={closeTour} />
+      <QuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} items={pageItems} />
 
       <main key={location.pathname} className="page-enter p-4 sm:p-6 lg:p-8">
         <ErrorBoundary key={location.pathname}>
