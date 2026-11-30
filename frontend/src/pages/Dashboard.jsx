@@ -8,6 +8,8 @@ import { fetchLeaderboard } from '../api/leaderboard'
 import { taskPath } from '../utils/languageRoutes'
 import ProgressRing from '../components/ui/ProgressRing'
 import useAsync from '../hooks/useAsync'
+import usePresence from '../hooks/usePresence'
+import Avatar from '../components/ui/Avatar'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../components/States'
 import { DifficultyBadge } from '../components/Badges'
 import { buttonClasses } from '../components/buttonStyles'
@@ -34,6 +36,21 @@ const verdictDot = {
   'Runtime Error': 'bg-danger',
   'Compilation Error': 'bg-warn',
   'Time Limit Exceeded': 'bg-warn',
+}
+
+// Who is learning right now. Clicking it opens the community chat.
+function OnlineNow({ presence }) {
+  if (!presence || presence.online < 1) return null
+  const shown = presence.people.slice(0, 4)
+  return (
+    <Link to="/chat" className="inline-flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-line bg-surface pr-4 pl-2 text-[13px] text-fg-muted transition-colors hover:border-line-strong hover:text-fg" aria-label={`${presence.online} learners online now. Open the community chat`}>
+      <span className="flex -space-x-2" aria-hidden="true">
+        {shown.map((p) => <Avatar key={p.id} name={p.name} src={p.avatarUrl} className="size-6 text-[9px] ring-2 ring-surface" />)}
+      </span>
+      <span className="size-2 rounded-full bg-success" aria-hidden="true" />
+      <span><span className={`font-semibold text-fg ${mono}`}>{presence.online}</span> online now</span>
+    </Link>
+  )
 }
 
 function greeting() {
@@ -139,6 +156,7 @@ function PathCard({ to, mark, title, state, index = 0 }) {
 export default function Dashboard() {
   const { user } = useAuth()
   const [showDemoGuide, setShowDemoGuide] = useState(true)
+  const presence = usePresence()
   const { data, loading, error } = useAsync(fetchOverview, 'overview')
   const subs = useAsync(() => fetchSubmissions(5), 'recent-submissions-5')
   // Rank and activity are extras (activity only feeds the streak): the dashboard renders without them while they load or if they fail.
@@ -179,7 +197,7 @@ export default function Dashboard() {
         </aside>
       )}
 
-      <header className="flex items-center gap-4">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface text-2xl sm:text-3xl" aria-hidden="true">🏠</span>
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">{greeting()}, {firstName} <span className="chat-wave" aria-hidden="true">👋</span></h2>
@@ -187,6 +205,7 @@ export default function Dashboard() {
             {continueTask?.attempted ? 'You have a question in progress. Pick it up below.' : continueTask ? 'Start your next question or choose a path.' : 'You have finished every available question.'}
           </p>
         </div>
+        <div className="sm:ml-auto"><OnlineNow presence={presence} /></div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

@@ -6,9 +6,10 @@ import ActivityLog, { ACTIVITY_TYPES } from '../models/ActivityLog.js';
 import EmailLog, { EMAIL_TYPES } from '../models/EmailLog.js';
 import { logActivity } from '../services/activity.js';
 import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
-import { LANGUAGES } from '../services/learningAccess.js';
+import { LANGUAGES, LEVELS, PRO_QUESTION_LIMIT, levelOf, tierOf } from '../services/learningAccess.js';
 import { issueResetLink } from '../services/passwordReset.js';
 import { sendMail, resetEmail } from '../services/mailer.js';
+import { RANGES, activePerDay, buildFunnel, dayKey, fillDays, lastDays } from '../services/analytics.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // `$ne: true` also matches older accounts that never had an isDemo field stored.
@@ -32,6 +33,8 @@ const toStudent = (u, solved) => ({
   email: u.email,
   avatarUrl: u.avatarUrl ?? null,
   unlockedLanguages: u.unlockedLanguages ?? [],
+  proLanguages: u.proLanguages ?? [],
+  tier: tierOf(u),
   points: u.points ?? 0,
   level: u.level ?? 1,
   createdAt: u.createdAt,
@@ -139,6 +142,31 @@ export async function getStudent(req, res) {
   });
 }
 
+// Sets a student's level per language: { levels: { c: 'free' | 'pro' | 'full', ... } }. Languages left out keep their level.
+// 'pro' opens the first 50 questions of that language, 'full' opens all of it.
+export async function updateLevels(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found' });
+  const levels = req.body.levels;
+  if (!levels || typeof levels !== 'object' || Object.entries(levels).some(([l, v]) => !LANGUAGES.includes(l) || !LEVELS.includes(v))) {
+    return res.status(400).json({ message: `levels must map ${LANGUAGES.join(', ')} to ${LEVELS.join(', ')}` });
+  }
+  const before = await User.findOne({ _id: req.params.id, ...studentFilter }).select('proLanguages unlockedLanguages').lean();
+  if (!before) return res.status(404).json({ message: 'Student not found' });
+  const next = Object.fromEntries(LANGUAGES.map((l) => [l, levels[l] ?? levelOf(before, l)]));
+  const user = await User.findOneAndUpdate(
+    { _id: req.params.id, ...studentFilter },
+    { unlockedLanguages: LANGUAGES.filter((l) => next[l] === 'full'), proLanguages: LANGUAGES.filter((l) => next[l] === 'pro') },
+    { new: true },
+  ).lean();
+  const names = { c: 'C', javascript: 'JavaScript', python: 'Python' };
+  const label = { free: 'Free', pro: `Pro (first ${PRO_QUESTION_LIMIT})`, full: 'full access' };
+  const changes = LANGUAGES.filter((l) => levelOf(before, l) !== next[l]).map((l) => `${names[l]} to ${label[next[l]]}`);
+  if (changes.length) {
+    await logActivity({ type: 'access.updated', actor: req.user._id, target: user._id, message: `${req.user.name} set ${user.name}: ${changes.join(', ')}`, meta: { levels: next } });
+  }
+  res.json({ levels: next, unlockedLanguages: user.unlockedLanguages, proLanguages: user.proLanguages, tier: tierOf(user) });
+}
+
 export async function updateAccess(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Student not found' });
   const languages = req.body.languages;
@@ -169,7 +197,7 @@ export async function updateAccess(req, res) {
       meta: { unlocked, locked },
     });
   }
-  res.json({ unlockedLanguages: user.unlockedLanguages });
+  res.json({ unlockedLanguages: user.unlockedLanguages, tier: tierOf(user) });
 }
 
 // Newest first. Defaults to 10 per page; older entries are reached with ?page=.
@@ -276,5 +304,79 @@ export async function listEmails(req, res) {
   res.json({
     emails: emails.map((e) => ({ id: e._id, type: e.type, to: e.to, subject: e.subject, status: e.status, error: e.error, createdAt: e.createdAt })),
     total, page, limit, today,
+  });
+}
+
+const DAY_MS = 86400000;
+const MIN_ATTEMPTS = 5;
+
+// Product analytics from our own data: sign-ups and active students per day, the questions people fail most,
+// and how far new students get. Learners only (no admins or demo accounts). One request, a handful of aggregates.
+export async function analytics(req, res) {
+  const days = RANGES.includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const keys = lastDays(days);
+  const since = new Date(`${keys[0]}T00:00:00.000Z`);
+  const dayOf = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'UTC' } };
+
+  const [signupRows, cohortUsers, submissionDays, loginDays, hardRows, activeTotal, learners] = await Promise.all([
+    User.aggregate([{ $match: { ...studentFilter, createdAt: { $gte: since } } }, { $group: { _id: dayOf, count: { $sum: 1 } } }]),
+    User.find({ ...studentFilter, createdAt: { $gte: since } }).select('_id lastActiveAt').lean(),
+    Submission.aggregate([{ $match: { createdAt: { $gte: since } } }, { $group: { _id: { day: dayOf, user: '$user' } } }]),
+    ActivityLog.aggregate([{ $match: { type: 'student.login', createdAt: { $gte: since } } }, { $group: { _id: { day: dayOf, user: '$target' } } }]),
+    Submission.aggregate([
+      { $match: { createdAt: { $gte: since } } },
+      { $group: { _id: '$task', attempts: { $sum: 1 }, failed: { $sum: { $cond: [{ $eq: ['$status', 'Accepted'] }, 0, 1] } }, people: { $addToSet: '$user' } } },
+      { $match: { attempts: { $gte: MIN_ATTEMPTS } } },
+      { $project: { attempts: 1, failed: 1, people: { $size: '$people' }, failRate: { $divide: ['$failed', '$attempts'] } } },
+      { $sort: { failRate: -1, attempts: -1 } },
+      { $limit: 8 },
+      { $lookup: { from: 'tasks', localField: '_id', foreignField: '_id', as: 'task' } },
+      { $unwind: '$task' },
+    ]),
+    User.countDocuments({ ...studentFilter, lastActiveAt: { $gte: new Date(Date.now() - 7 * DAY_MS) } }),
+    User.countDocuments(studentFilter),
+  ]);
+
+  // Daily active = signed in or submitted, learners only.
+  const pairs = [...submissionDays, ...loginDays].map((r) => ({ day: r._id.day, user: r._id.user }));
+  const ids = [...new Set(pairs.map((p) => String(p.user)))];
+  const real = new Set((await User.find({ _id: { $in: ids }, ...studentFilter }).select('_id').lean()).map((u) => String(u._id)));
+  const dau = activePerDay(keys, pairs.filter((p) => real.has(String(p.user))));
+
+  // Funnel and last-question for everyone who signed up in the range.
+  const cohortIds = cohortUsers.map((u) => u._id);
+  const perUser = cohortIds.length
+    ? await Submission.aggregate([
+        { $match: { user: { $in: cohortIds } } },
+        { $sort: { createdAt: 1 } },
+        { $group: { _id: '$user', attempted: { $sum: 1 }, solvedTasks: { $addToSet: { $cond: [{ $eq: ['$status', 'Accepted'] }, '$task', null] } }, days: { $addToSet: dayOf }, lastTask: { $last: '$task' } } },
+      ])
+    : [];
+  const people = perUser.map((p) => ({ attempted: p.attempted, solved: p.solvedTasks.filter(Boolean).length, days: p.days.length }));
+  const funnel = buildFunnel(cohortUsers.length, people);
+
+  // Students who tried something but have been quiet for 3+ days: the last question they touched.
+  const quietBefore = Date.now() - 3 * DAY_MS;
+  const quiet = new Set(cohortUsers.filter((u) => !u.lastActiveAt || u.lastActiveAt.getTime() < quietBefore).map((u) => String(u._id)));
+  const stopCounts = new Map();
+  for (const p of perUser) if (quiet.has(String(p._id))) stopCounts.set(String(p.lastTask), (stopCounts.get(String(p.lastTask)) ?? 0) + 1);
+  const topStops = [...stopCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const stopTasks = topStops.length ? await Task.find({ _id: { $in: topStops.map(([id]) => id) } }).select('title language').lean() : [];
+  const titleOf = new Map(stopTasks.map((t) => [String(t._id), t]));
+
+  res.json({
+    days,
+    totals: {
+      students: learners,
+      signups: signupRows.reduce((n, r) => n + r.count, 0),
+      activeThisWeek: activeTotal,
+      avgDailyActive: Math.round((dau.reduce((n, d) => n + d.count, 0) / days) * 10) / 10,
+    },
+    signups: fillDays(keys, signupRows.map((r) => ({ date: r._id, count: r.count }))),
+    dau,
+    hardest: hardRows.map((r) => ({ id: r._id, title: r.task.title, language: r.task.language ?? 'c', attempts: r.attempts, failed: r.failed, people: r.people, failPercent: Math.round(r.failRate * 100) })),
+    funnel,
+    stops: topStops.map(([id, count]) => ({ id, count, title: titleOf.get(id)?.title ?? 'A removed question', language: titleOf.get(id)?.language ?? 'c' })),
+    generatedAt: dayKey(new Date()),
   });
 }

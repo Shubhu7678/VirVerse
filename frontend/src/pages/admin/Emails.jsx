@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminTabs from './AdminTabs'
 import { fetchEmails } from '../../api/admin'
 import useAsync from '../../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../../components/States'
@@ -27,6 +28,7 @@ export default function AdminEmails() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
+      <AdminTabs active="emails" />
       <header>
         <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Emails</h2>
         <p className="mt-1 text-sm text-fg-muted">Every email VirVerse sends: sign-up codes and password resets.</p>

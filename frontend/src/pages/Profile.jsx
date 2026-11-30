@@ -1,3 +1,4 @@
+import PlanBadge from '../components/PlanBadge'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Camera, Settings as SettingsIcon } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -157,7 +158,7 @@ function RecentSubmissions({ data, loading, error }) {
   )
 }
 
-function AccessCard({ unlocked }) {
+function AccessCard({ unlocked, pro }) {
   return (
     <section data-tour="profile-access" aria-label="Your access" className={`overflow-hidden ${panel}`}>
       <h2 className="px-5 pt-5 pb-3 text-sm font-medium text-fg">Your access</h2>
@@ -169,13 +170,13 @@ function AccessCard({ unlocked }) {
               <span className="text-[13px] font-medium text-fg">{label}</span>
               <span className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
                 <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
-                {on ? 'Fully unlocked' : 'First 10 free'}
+                {on ? 'Fully unlocked' : pro.includes(key) ? 'Pro · first 50' : 'First 10 free'}
               </span>
             </div>
           )
         })}
       </div>
-      <p className="border-t border-line px-5 py-3 text-xs text-fg-subtle">Your admin can unlock the rest of a language for you.</p>
+      <p className="border-t border-line px-5 py-3 text-xs text-fg-subtle">Your admin can upgrade a language to Pro (50 questions) or unlock all of it.</p>
     </section>
   )
 }
@@ -233,14 +234,14 @@ export default function Profile() {
               )}
             </div>
             <div className="min-w-0 md:hidden">
-              <h1 className="break-words text-xl font-semibold tracking-tighter text-fg">{name}</h1>
+              <h1 className="break-words text-xl font-semibold tracking-tighter text-fg">{name} <PlanBadge tier={user?.tier} /></h1>
               <span className="mt-1 inline-block rounded-full border border-line px-2 py-px text-xs text-fg-muted">{roleLabel}</span>
             </div>
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="hidden flex-wrap items-center gap-2 md:flex">
-              <h2 className="break-words text-2xl font-semibold tracking-tighter text-fg">{name}</h2>
+              <h2 className="break-words text-2xl font-semibold tracking-tighter text-fg">{name} <PlanBadge tier={user?.tier} /></h2>
               <span className="rounded-full border border-line px-2 py-px text-xs text-fg-muted">{roleLabel}</span>
             </div>
             <p className="break-all text-sm text-fg-muted md:mt-1">{user?.email}</p>
@@ -293,7 +294,7 @@ export default function Profile() {
           <div className="grid gap-6 md:max-lg:grid-cols-2 lg:block lg:space-y-6">
             <Achievements items={achievements} />
             <LanguageProgress data={data} loading={overview.loading} />
-            <div className="md:max-lg:col-span-2"><AccessCard unlocked={user?.unlockedLanguages ?? []} /></div>
+            <div className="md:max-lg:col-span-2"><AccessCard unlocked={user?.unlockedLanguages ?? []} pro={user?.proLanguages ?? []} /></div>
           </div>
         )}
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import { Link, useParams } from 'react-router-dom'
-import { fetchStudent, fetchStudentSubmissions, setStudentAccess } from '../../api/admin'
+import { fetchStudent, fetchStudentSubmissions, setStudentLevels } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
 import { useToast } from '../../components/ui/Toast'
 import useAsync from '../../hooks/useAsync'
@@ -11,6 +11,7 @@ import Icon, { icons } from '../../components/Icon'
 import ProgressBar from '../../components/ProgressBar'
 import { DifficultyBadge } from '../../components/Badges'
 import { LANGUAGE_LABELS } from './Students'
+import PlanBadge from '../../components/PlanBadge'
 import AccountCard from './AccountCard'
 import { isOnline, timeAgo } from '../../utils/timeAgo'
 
@@ -26,23 +27,13 @@ const verdictDot = {
 const PAGE_SIZE = 8
 const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
-const categoryName = (slug) => slug.replace(/^(js|python)-/, '').replaceAll('-', ' ')
+const LEVELS = [
+  { id: 'free', label: 'Free', hint: '10 questions' },
+  { id: 'pro', label: '⭐ Pro', hint: 'First 50 questions' },
+  { id: 'full', label: '💎 Full', hint: 'Everything' },
+]
 
-function Toggle({ on, busy, label, onChange }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={busy}
-      onClick={() => onChange(!on)}
-      className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60 ${on ? 'border-fg bg-fg' : 'border-line-strong bg-surface-2'}`}
-    >
-      <span className={`absolute top-0.5 left-0.5 size-4.5 rounded-full transition-transform ${on ? 'translate-x-5 bg-bg' : 'bg-fg-subtle'}`} />
-    </button>
-  )
-}
+const categoryName = (slug) => slug.replace(/^(js|python)-/, '').replaceAll('-', ' ')
 
 function RecentSubmissions({ id }) {
   const [page, setPage] = useState(1)
@@ -95,7 +86,7 @@ export default function AdminStudentDetail() {
   const { id } = useParams()
   const toast = useToast()
   const { data, loading, error } = useAsync(() => fetchStudent(id), `admin-student-${id}`)
-  const [unlocked, setUnlocked] = useState(null)
+  const [levels, setLevels] = useState(null)
   const [busy, setBusy] = useState(null)
   const [saveError, setSaveError] = useState('')
   const [edits, setEdits] = useState({})
@@ -103,15 +94,17 @@ export default function AdminStudentDetail() {
   if (loading) return <LoadingBlock label="Loading student…" />
   if (error) return <ErrorBlock message={error} />
 
-  const current = unlocked ?? data.student.unlockedLanguages
-  const change = async (language, on) => {
-    const next = on ? [...current, language] : current.filter((l) => l !== language)
+  // Each language is Free (10 questions), Pro (the first 50) or Full (everything).
+  const levelOf = (language) => levels?.[language] ?? (data.student.unlockedLanguages.includes(language) ? 'full' : data.student.proLanguages?.includes(language) ? 'pro' : 'free')
+  const tier = Object.keys(LANGUAGE_LABELS).some((l) => levelOf(l) === 'full') ? 'plus' : Object.keys(LANGUAGE_LABELS).some((l) => levelOf(l) === 'pro') ? 'pro' : 'free'
+  const change = async (language, level) => {
+    if (level === levelOf(language)) return
     setBusy(language)
     setSaveError('')
     try {
-      const res = await setStudentAccess(id, next)
-      setUnlocked(res.unlockedLanguages)
-      toast.success(`${LANGUAGE_LABELS[language]} ${on ? 'unlocked' : 'locked'} for ${data.student.name}`)
+      const res = await setStudentLevels(id, { [language]: level })
+      setLevels(res.levels)
+      toast.success(`${LANGUAGE_LABELS[language]} is now ${LEVELS.find((v) => v.id === level).label.replace(/^\S+ (?=\S)/, '')} for ${data.student.name}`)
     } catch (err) {
       setSaveError(getErrorMessage(err, 'Could not save access'))
     } finally {
@@ -140,7 +133,7 @@ export default function AdminStudentDetail() {
         <div className="flex min-w-0 items-center gap-4">
           <Avatar name={student.name} src={student.avatarUrl} className="size-16 text-xl" />
           <div className="min-w-0">
-            <h2 className="truncate text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{student.name}</h2>
+            <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl"><span className="truncate">{student.name}</span><PlanBadge tier={tier} className="!text-xs !leading-5" /></h2>
             <p className="truncate text-sm text-fg-muted">{student.email}</p>
           </div>
         </div>
@@ -159,36 +152,47 @@ export default function AdminStudentDetail() {
       <section aria-labelledby="languages-heading" className="space-y-3">
         <div>
           <h3 id="languages-heading" className="text-base font-semibold text-fg">Access and progress</h3>
-          <p className="text-[13px] text-fg-subtle">Every language starts with 10 free questions. Switch a language on to unlock all of its topics for this student.</p>
+          <p className="text-[13px] text-fg-subtle">Choose a level for each language on its own. Pro opens the first 50 questions, Full opens everything. Pro and Full show a badge next to the student's name on the leaderboard and in the chat.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
           {languages.map((l) => {
-            const on = current.includes(l.language)
-            const percent = l.total ? Math.round((l.solved / l.total) * 100) : 0
+            const level = levelOf(l.language)
+            const limit = level === 'full' ? l.total : level === 'pro' ? Math.min(50, l.total) : Math.min(10, l.total)
+            const percent = limit ? Math.min(Math.round((l.solved / limit) * 100), 100) : 0
             const name = LANGUAGE_LABELS[l.language]
+            const meta = LEVELS.find((v) => v.id === level)
             return (
-              <article key={l.language} className={`flex flex-col rounded-2xl border bg-surface p-5 ${on ? 'border-success/50' : 'border-line'}`}>
+              <article key={l.language} className={`flex flex-col rounded-2xl border bg-surface p-5 ${level === 'free' ? 'border-line' : 'border-line-strong'}`}>
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-medium text-fg">{name}</h4>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-inset px-2.5 py-1 text-xs font-medium text-fg-muted">
-                    <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
-                    {on ? 'Unlocked' : 'Free tier'}
-                  </span>
+                  <span className="inline-flex items-center rounded-full border border-line bg-inset px-2.5 py-1 text-xs font-medium text-fg-muted">{meta.label}</span>
                 </div>
 
                 <p className="mt-5 font-mono text-3xl font-semibold tabular-nums tracking-tighter text-fg">
-                  {l.solved}<span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-fg-subtle"> of {on ? l.total : 10} solved</span>
+                  {l.solved}<span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-fg-subtle"> of {limit} open</span>
                 </p>
                 <div className="mt-3">
-                  <ProgressBar percent={on ? percent : Math.min(l.solved * 10, 100)} label={`${name} progress`} />
+                  <ProgressBar percent={percent} label={`${name} progress`} />
                 </div>
 
-                <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
-                  <div>
-                    <p className="text-sm font-medium text-fg">Full access</p>
-                    <p className="text-xs text-fg-subtle">{on ? `All ${l.total} questions open` : `Unlock ${Math.max(l.total - 10, 0)} more`}</p>
+                <div className="mt-6 border-t border-line pt-4">
+                  <div role="radiogroup" aria-label={`${name} level`} className={`grid grid-cols-3 gap-1 rounded-full border border-line p-1 ${busy === l.language ? 'opacity-60' : ''}`}>
+                    {LEVELS.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={level === v.id}
+                        disabled={busy === l.language}
+                        title={v.hint}
+                        onClick={() => change(l.language, v.id)}
+                        className={`h-8 rounded-full text-[12px] transition-colors ${level === v.id ? 'bg-fg font-medium text-bg' : 'text-fg-muted hover:text-fg'}`}
+                      >
+                        {v.label}
+                      </button>
+                    ))}
                   </div>
-                  <Toggle on={on} busy={busy === l.language} label={`${name} full access`} onChange={(v) => change(l.language, v)} />
+                  <p className="mt-2 text-xs text-fg-subtle">{meta.hint} open{level === 'free' ? ', the rest is locked.' : level === 'pro' ? `, ${Math.max(l.total - 50, 0)} more behind Full.` : '.'}</p>
                 </div>
               </article>
             )

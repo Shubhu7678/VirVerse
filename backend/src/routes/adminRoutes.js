@@ -1,19 +1,21 @@
 import { Router } from 'express';
 import protect from '../middleware/auth.js';
 import requireAdmin from '../middleware/admin.js';
-import { stats, listStudents, getStudent, listStudentSubmissions, updateAccess, listLogs, updateStudent, resetStudentPassword, setStudentDisabled, deleteStudent, listEmails } from '../controllers/adminController.js';
+import { analytics, stats, listStudents, getStudent, listStudentSubmissions, updateAccess, updateLevels, listLogs, updateStudent, resetStudentPassword, setStudentDisabled, deleteStudent, listEmails } from '../controllers/adminController.js';
 import { studentEditRules, handleValidation } from '../middleware/validate.js';
 
 const router = Router();
 router.use(protect, requireAdmin);
 
 router.get('/stats', stats);
+router.get('/analytics', analytics);
 router.get('/logs', listLogs);
 router.get('/emails', listEmails);
 router.get('/students', listStudents);
 router.get('/students/:id', getStudent);
 router.get('/students/:id/submissions', listStudentSubmissions);
 router.put('/students/:id/access', updateAccess);
+router.put('/students/:id/levels', updateLevels);
 router.patch('/students/:id', studentEditRules, handleValidation, updateStudent);
 router.post('/students/:id/reset-password', resetStudentPassword);
 router.post('/students/:id/disable', setStudentDisabled);

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import PlanBadge from '../components/PlanBadge'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown, Ban, ChevronDown, ImagePlus, Info, LayoutGrid, Search, Send, Smile, SmilePlus, Trash2, X } from 'lucide-react'
@@ -105,10 +107,13 @@ function Message({ message, mine, admin, canReact, showChannel, onDelete, onMute
 
   return (
     <li className={`chat-in group flex gap-2.5 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2 ${mine ? 'flex-row-reverse' : ''}`}>
-      <Avatar name={message.name} src={message.avatarUrl} className="mt-1 size-8 text-xs ring-2 ring-surface sm:size-9" />
+      {message.role === 'admin' && !mine
+        ? <Avatar name={message.name} src={message.avatarUrl} className="mt-1 size-8 text-xs ring-2 ring-surface sm:size-9" />
+        : <Link to={mine ? '/profile' : `/u/${message.userId}`} className="mt-1 shrink-0 rounded-full" aria-label={`Open ${mine ? 'your' : message.name + "'s"} profile`}><Avatar name={message.name} src={message.avatarUrl} className="size-8 text-xs ring-2 ring-surface sm:size-9" /></Link>}
       <div className={`flex min-w-0 max-w-[88%] flex-col sm:max-w-[85%] ${mine ? 'items-end' : 'items-start'}`}>
         <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${mine ? 'flex-row-reverse' : ''}`}>
-          <span className="text-[13px] font-semibold text-fg">{mine ? 'You' : message.name}</span>
+          {mine || message.role === 'admin' ? <span className="text-[13px] font-semibold text-fg">{mine ? 'You' : message.name}</span> : <Link to={`/u/${message.userId}`} className="text-[13px] font-semibold text-fg hover:underline">{message.name}</Link>}
+          <PlanBadge tier={message.tier} compact />
           {message.role === 'admin' && <span className="rounded-full border border-line-strong px-2 py-px text-[11px] font-medium text-fg">Admin</span>}
           <time dateTime={message.createdAt} className="text-fg-subtle">{timeAgo(message.createdAt)}</time>
           {showChannel && <span className="rounded-full bg-inset px-2 py-px text-[11px] text-fg-muted">{channel.emoji} {channel.label}</span>}

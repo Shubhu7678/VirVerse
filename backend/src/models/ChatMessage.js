@@ -10,6 +10,8 @@ const chatMessageSchema = new mongoose.Schema(
     channel: { type: String, enum: ['doubts', 'discussion', 'help', 'announcements'], default: 'discussion' },
     // Stored when sent, so the badge on a message needs no lookup.
     role: { type: String, enum: ['student', 'admin'], default: 'student' },
+    // Pro badge at the time of sending.
+    tier: { type: String, enum: ['free', 'pro', 'plus'], default: 'free' },
     // Empty when the message is only an image. Images are admin-only and live on Cloudinary.
     text: { type: String, default: '', maxlength: 300 },
     // One entry per person per emoji. `rev` goes up on every change, so a poll can tell that reactions moved.

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { tierOf } from '../services/learningAccess.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -18,6 +19,8 @@ const userSchema = new mongoose.Schema(
     platformRole: { type: String, enum: ['super_admin', null], default: null },
     // Languages the admin has fully unlocked for this student. The first 10 questions of every language are always free.
     unlockedLanguages: { type: [{ type: String, enum: ['c', 'javascript', 'python'] }], default: [] },
+    // Languages where the student has Pro: the first 50 questions open, and a Pro badge shows. Set by an admin.
+    proLanguages: { type: [{ type: String, enum: ['c', 'javascript', 'python'] }], default: [] },
     // Disabled accounts cannot sign in. Data is kept, so an admin can enable the account again.
     disabled: { type: Boolean, default: false },
     passwordResetHash: { type: String, default: null, select: false },
@@ -66,6 +69,8 @@ userSchema.methods.toSafeObject = function () {
     platformRole: this.platformRole ?? null,
     isAdmin: this.platformRole === 'super_admin',
     unlockedLanguages: this.unlockedLanguages ?? [],
+    proLanguages: this.proLanguages ?? [],
+    tier: tierOf(this),
     points: this.points ?? 0,
     level: this.level ?? 1,
     isDemo: this.isDemo,

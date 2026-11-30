@@ -1,6 +1,6 @@
 import User from '../models/User.js';
 import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
-import { isAdmin } from '../services/learningAccess.js';
+import { TIER_EXPRESSION, isAdmin } from '../services/learningAccess.js';
 import { PERIODS, periodWindow, rankPeriod } from '../services/periodLeaderboard.js';
 
 // `$ne: true` also matches older accounts that never had an isDemo field stored; `isDemo: false` would skip them.
@@ -22,7 +22,7 @@ async function periodBoard(req, res, period, { page, limit, admin }) {
   const full = (await rankPeriod(start, rankable)).map((u, i) => ({ ...u, rank: i + 1 }));
   const wantedLevel = Number(req.query.level);
   const table = Number.isInteger(wantedLevel) && wantedLevel >= 1 ? full.filter((u) => u.level === wantedLevel) : full;
-  const toEntry = (u) => ({ id: u._id, rank: u.rank, name: u.name, points: u.points, level: u.level, avatarUrl: u.avatarUrl ?? null, you: String(u._id) === String(req.user._id) });
+  const toEntry = (u) => ({ id: u._id, rank: u.rank, name: u.name, points: u.points, level: u.level, avatarUrl: u.avatarUrl ?? null, tier: u.tier ?? 'free', you: String(u._id) === String(req.user._id) });
 
   let me = null;
   let neighbors;
@@ -71,6 +71,7 @@ export async function leaderboard(req, res) {
         points: { $ifNull: ['$points', 0] },
         level: { $ifNull: ['$level', 1] },
         avatarUrl: { $ifNull: ['$avatarUrl', null] },
+        tier: TIER_EXPRESSION,
         ...(admin && { solved: { $size: { $ifNull: ['$completedTaskIds', []] } } }),
       },
     },
@@ -126,6 +127,7 @@ export async function leaderboard(req, res) {
     points: r.points,
     level: r.level,
     avatarUrl: r.avatarUrl ?? null,
+    tier: r.tier ?? 'free',
     you: String(r._id) === String(req.user._id),
     ...(admin && { solved: r.solved + (htmlSolved.get(String(r._id)) ?? 0) }),
   });

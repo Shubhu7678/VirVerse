@@ -1,6 +1,7 @@
 import ActivityLog from '../models/ActivityLog.js';
 import Task from '../models/Task.js';
 import User from '../models/User.js';
+import { tierOf } from './learningAccess.js';
 import { HTML_TASK_POINTS, POINTS_BY_DIFFICULTY } from './gamification.js';
 
 export const PERIODS = ['week', 'month'];
@@ -35,9 +36,9 @@ export async function pointsSince(start) {
 export async function rankPeriod(start, rankable) {
   const totals = await pointsSince(start);
   const ids = [...totals.keys()];
-  const users = ids.length ? await User.find({ ...rankable, _id: { $in: ids } }).select('name level createdAt avatarUrl').lean() : [];
+  const users = ids.length ? await User.find({ ...rankable, _id: { $in: ids } }).select('name level createdAt avatarUrl proLanguages unlockedLanguages').lean() : [];
   return users
-    .map((u) => ({ _id: u._id, name: u.name, level: u.level ?? 1, avatarUrl: u.avatarUrl ?? null, createdAt: u.createdAt, points: totals.get(String(u._id)) }))
+    .map((u) => ({ _id: u._id, name: u.name, level: u.level ?? 1, avatarUrl: u.avatarUrl ?? null, tier: tierOf(u), createdAt: u.createdAt, points: totals.get(String(u._id)) }))
     .filter((u) => u.points > 0)
     .sort((a, b) => b.points - a.points || a.createdAt - b.createdAt);
 }

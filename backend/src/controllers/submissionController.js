@@ -3,6 +3,7 @@ import Submission from '../models/Submission.js';
 import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
 import { executeProgram, classifyRun, ExecutorError } from '../services/executor/index.js';
 import { canAccessTask } from '../services/learningAccess.js';
+import { proCutoff } from '../services/proCutoff.js';
 import { awardTaskPoints } from '../services/gamification.js';
 import { logActivity } from '../services/activity.js';
 
@@ -30,7 +31,7 @@ export async function createSubmission(req, res) {
 
   const task = await Task.findOne({ slug: taskSlug });
   if (!task) return res.status(404).json({ message: 'Task not found' });
-  if (!canAccessTask(req.user, task)) {
+  if (!canAccessTask(req.user, task, await proCutoff(req.user, task.language ?? 'c'))) {
     return res.status(403).json({
       message: 'This topic is locked. Ask your admin to unlock it for you.',
       code: 'ACCESS_LOCKED',

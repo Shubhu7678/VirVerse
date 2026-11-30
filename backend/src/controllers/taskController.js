@@ -5,6 +5,7 @@ import { JAVASCRIPT_CATEGORIES } from '../config/javascriptCategories.js';
 import { PYTHON_CATEGORIES } from '../config/pythonCategories.js';
 import { guideForQuestion } from '../data/guides/index.js';
 import { canAccessTask, hasLanguageLearningAccess, FIRST_CATEGORY, FREE_QUESTION_LIMIT } from '../services/learningAccess.js';
+import { proCutoff } from '../services/proCutoff.js';
 
 // Maps task id -> { status: 'completed' | 'attempted', lastAt } for the given user.
 // A task counts as completed once it has at least one Accepted submission (counted once).
@@ -35,13 +36,15 @@ async function buildTaskList(user, language, statusMap) {
     : language === 'python' ? PYTHON_CATEGORIES : CATEGORIES;
   const expandedAccess = hasLanguageLearningAccess(user, language);
   // Without an unlock only the free questions are returned; the rest are not visible at all.
+  const cutoff = await proCutoff(user, language);
+  const freeFilter = { category: FIRST_CATEGORY[language], questionOrder: { $gte: 1, $lte: FREE_QUESTION_LIMIT } };
   const accessFilter = expandedAccess
     ? {}
-    : { category: FIRST_CATEGORY[language], questionOrder: { $gte: 1, $lte: FREE_QUESTION_LIMIT } };
+    : cutoff ? { $or: [freeFilter, { order: { $lte: cutoff } }] } : freeFilter;
   const languageFilter = language === 'c'
     ? { $or: [{ language: 'c' }, { language: { $exists: false } }] }
     : { language };
-  const taskFilter = { ...languageFilter, ...accessFilter };
+  const taskFilter = cutoff && !expandedAccess ? { $and: [languageFilter, accessFilter] } : { ...languageFilter, ...accessFilter };
   const [tasks, categoryCounts] = await Promise.all([
     Task.find(taskFilter)
       .select('slug title category order difficulty questionOrder').sort({ order: 1 }).lean(),
@@ -74,7 +77,7 @@ async function buildTaskList(user, language, statusMap) {
       questionCount: questionCounts.get(c.slug) ?? 0,
       completed,
       percent,
-      locked: !expandedAccess && c.slug !== categoriesForLanguage[0].slug,
+      locked: !expandedAccess && c.slug !== categoriesForLanguage[0].slug && !(cutoff && inCategory.length > 0),
       progressState: progressState(percent),
       difficulty: { easy: count('Easy'), medium: count('Medium'), hard: count('Hard') },
       nextSlug: (inCategory.find((t) => t.status !== 'completed') || inCategory[0])?.slug || null,
@@ -194,15 +197,19 @@ export async function listTasks(req, res) {
 export async function getTask(req, res) {
   const task = await Task.findOne({ slug: req.params.slug }).lean();
   if (!task) return res.status(404).json({ message: 'Task not found' });
-  if (!canAccessTask(req.user, task)) {
+  const language = task.language ?? 'c';
+  const cutoff = await proCutoff(req.user, language);
+  if (!canAccessTask(req.user, task, cutoff)) {
     return res.status(403).json({
       message: 'This topic is locked. Ask your admin to unlock it for you.',
       code: 'ACCESS_LOCKED',
     });
   }
 
-  const language = task.language ?? 'c';
-  const nextFilter = !hasLanguageLearningAccess(req.user, language)
+  const languageOnly = language === 'c' ? { $or: [{ language: 'c' }, { language: { $exists: false } }] } : { language };
+  const nextFilter = cutoff
+    ? { ...languageOnly, order: { $gt: task.order, $lte: cutoff } }
+    : !hasLanguageLearningAccess(req.user, language)
     ? {
       category: FIRST_CATEGORY[language],
       questionOrder: { $gt: task.questionOrder, $lte: FREE_QUESTION_LIMIT },
@@ -264,7 +271,7 @@ export async function getTaskSolution(req, res) {
   if (!supportedSolution) {
     return res.status(404).json({ message: 'A worked solution is not available for this task' });
   }
-  if (!canAccessTask(req.user, task)) {
+  if (!canAccessTask(req.user, task, await proCutoff(req.user, language))) {
     return res.status(403).json({
       message: 'This topic is locked. Ask your admin to unlock it for you.',
       code: 'ACCESS_LOCKED',

@@ -1,3 +1,4 @@
+import PageTracker from './components/PageTracker'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
@@ -8,6 +9,7 @@ import Tasks from './pages/Tasks'
 import Topics from './pages/Topics'
 import TopicDetail from './pages/TopicDetail'
 import Leaderboard from './pages/Leaderboard'
+import PublicProfile from './pages/PublicProfile'
 import Chat from './pages/Chat'
 import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
@@ -25,6 +27,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const AdminStudents = lazy(() => import('./pages/admin/Students'))
 const AdminStudentDetail = lazy(() => import('./pages/admin/StudentDetail'))
+const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
 const AdminLogs = lazy(() => import('./pages/admin/Logs'))
 const AdminEmails = lazy(() => import('./pages/admin/Emails'))
 const PythonGuideIndex = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideIndex })))
@@ -47,6 +50,7 @@ function PageFallback() {
 export default function App() {
   return (
     <BrowserRouter>
+      <PageTracker />
       <AuthProvider>
         <ThemeSyncProvider>
         <Suspense fallback={<PageFallback />}>
@@ -63,11 +67,13 @@ export default function App() {
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminStudents />} />
                 <Route path="/admin/students/:id" element={<AdminStudentDetail />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
                 <Route path="/admin/logs" element={<AdminLogs />} />
                 <Route path="/admin/emails" element={<AdminEmails />} />
               </Route>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/u/:id" element={<PublicProfile />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/settings/:section?" element={<Settings />} />
               <Route path="/tasks" element={<Topics />} />

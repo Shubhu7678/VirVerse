@@ -1,4 +1,6 @@
+import PlanBadge from '../../components/PlanBadge'
 import { useState } from 'react'
+import AdminTabs from './AdminTabs'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { fetchAdminStats, fetchStudents } from '../../api/admin'
@@ -20,15 +22,16 @@ const panel = 'rounded-2xl border border-line bg-surface'
 const control = 'h-9 appearance-none rounded-full border border-line bg-surface pr-8 pl-4 text-[13px] text-fg outline-none transition-colors hover:border-line-strong focus-visible:border-fg'
 const pagerButton = 'inline-flex h-9 items-center gap-1 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface'
 
-export function LanguageChips({ unlocked }) {
+export function LanguageChips({ unlocked, pro = [] }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {Object.entries(LANGUAGE_LABELS).map(([key, label]) => {
         const on = unlocked.includes(key)
+        const isPro = !on && pro.includes(key)
         return (
-          <span key={key} className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-xs ${on ? 'border-line-strong text-fg' : 'border-line text-fg-subtle'}`}>
-            <span className={`size-1.5 rounded-full ${on ? 'bg-success' : 'bg-line-strong'}`} aria-hidden="true" />
-            {label}
+          <span key={key} title={on ? 'Full access' : isPro ? 'Pro: first 50 questions' : 'Free: 10 questions'} className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-px text-xs ${on || isPro ? 'border-line-strong text-fg' : 'border-line text-fg-subtle'}`}>
+            <span className={`size-1.5 rounded-full ${on ? 'bg-success' : isPro ? 'bg-fg-muted' : 'bg-line-strong'}`} aria-hidden="true" />
+            {label}{isPro && ' · 50'}
           </span>
         )
       })}
@@ -81,6 +84,7 @@ export default function AdminStudents() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
+      <AdminTabs active="students" />
       <header>
         <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Students</h2>
         <p className="mt-1 text-sm text-fg-muted">Every learner can open the first 10 questions of each language. Unlock a language here to give a student the rest.</p>
@@ -156,12 +160,13 @@ export default function AdminStudents() {
                       <div className="min-w-0">
                         <p className="flex items-center gap-2 truncate text-sm font-medium text-fg">
                           {s.name}
+                          <PlanBadge tier={s.tier} />
                           {s.disabled && <span className="rounded-full border border-danger/40 bg-danger-soft px-1.5 py-px text-[11px] font-medium text-danger">Disabled</span>}
                         </p>
                         <p className="truncate text-xs text-fg-subtle">{s.email}</p>
                       </div>
                     </div>
-                    <LanguageChips unlocked={s.unlockedLanguages} />
+                    <LanguageChips unlocked={s.unlockedLanguages} pro={s.proLanguages} />
                     <p className={`w-20 text-right text-[13px] text-fg-muted ${mono}`}>{solved} <span className="font-sans text-xs text-fg-subtle">solved</span></p>
                     <p className="w-24 text-right text-xs text-fg-subtle" title={s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString() : 'Has not been active yet'}>
                       {online ? 'Online' : timeAgo(s.lastActiveAt)}

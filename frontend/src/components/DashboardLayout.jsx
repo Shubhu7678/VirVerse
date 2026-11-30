@@ -1,3 +1,4 @@
+import PlanBadge from '../components/PlanBadge'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, CircleHelp, LogOut, Search } from 'lucide-react'
@@ -21,10 +22,9 @@ import { LoadingBlock } from './States'
 import ErrorBoundary from './ErrorBoundary'
 import { prefetchRoute } from '../utils/prefetch'
 
+// One item: Students, Activity log and Emails are tabs inside it (see AdminTabs).
 const adminNav = [
-  { label: 'Students', to: '/admin', icon: icons.profile, end: true, tour: 'admin-students' },
-  { label: 'Activity log', to: '/admin/logs', icon: icons.submissions, tour: 'admin-logs' },
-  { label: 'Emails', to: '/admin/emails', icon: icons.list, tour: 'admin-emails' },
+  { label: 'Admin', to: '/admin', icon: icons.profile },
 ]
 
 // JavaScript and Python are namespaced under their own prefix.
@@ -202,7 +202,7 @@ function ProfileCard({ user, isAdmin, streak, close }) {
           </ProgressRing>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium text-fg">{name}</span>
+          <span className="flex items-center gap-1.5 text-[14px] font-medium text-fg"><span className="truncate">{name}</span><PlanBadge tier={user?.tier} compact /></span>
           <span className="block truncate text-xs text-fg-subtle">
             {isAdmin ? 'Admin' : user?.isDemo ? 'Demo account' : <><span className="font-mono tabular-nums">Level {level}</span> · <span className="font-mono tabular-nums">{points}</span> pts</>}
           </span>

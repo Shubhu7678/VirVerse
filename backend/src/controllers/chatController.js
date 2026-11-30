@@ -3,7 +3,7 @@ import ChatMessage from '../models/ChatMessage.js';
 import User from '../models/User.js';
 import { logActivity } from '../services/activity.js';
 import { cloudinaryConfigured, destroyImages, isChatImage, uploadSignature } from '../services/cloudinary.js';
-import { isAdmin } from '../services/learningAccess.js';
+import { isAdmin, tierOf } from '../services/learningAccess.js';
 import { CHANNELS, LIVE_LIMIT, MAX_LENGTH, REACTIONS, expireIfIdle, hasLink, roomState, toggleReaction, trimChat } from '../services/chat.js';
 
 // Reactions are sent as counts, plus whether the person asking gave each one.
@@ -18,7 +18,7 @@ function reactionsOf(m, viewerId) {
   return [...counts.values()];
 }
 
-const view = (m, viewerId) => ({ id: m._id, userId: m.user, name: m.name, avatarUrl: m.avatarUrl ?? null, role: m.role ?? 'student', channel: m.channel ?? 'discussion', text: m.text, imageUrl: m.imageUrl ?? null, reactions: reactionsOf(m, viewerId), createdAt: m.createdAt });
+const view = (m, viewerId) => ({ id: m._id, userId: m.user, name: m.name, avatarUrl: m.avatarUrl ?? null, role: m.role ?? 'student', tier: m.tier ?? 'free', channel: m.channel ?? 'discussion', text: m.text, imageUrl: m.imageUrl ?? null, reactions: reactionsOf(m, viewerId), createdAt: m.createdAt });
 
 const ONLINE_MS = 5 * 60 * 1000;
 const ONLINE_SHOWN = 8;
@@ -67,7 +67,7 @@ export async function sendMessage(req, res) {
   const admin = isAdmin(req.user);
   if (channel === 'announcements' && !admin) return res.status(403).json({ message: 'Only admins can post announcements.' });
 
-  const message = await ChatMessage.create({ user: req.user._id, name: req.user.name, avatarUrl: req.user.avatarUrl ?? null, role: admin ? 'admin' : 'student', channel, text, ...(image && { imageUrl: image.url, imagePublicId: image.publicId }) });
+  const message = await ChatMessage.create({ user: req.user._id, name: req.user.name, avatarUrl: req.user.avatarUrl ?? null, role: admin ? 'admin' : 'student', tier: tierOf(req.user), channel, text, ...(image && { imageUrl: image.url, imagePublicId: image.publicId }) });
   await trimChat(LIVE_LIMIT);
   res.status(201).json({ message: view(message, req.user._id) });
 }

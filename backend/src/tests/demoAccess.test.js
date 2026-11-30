@@ -58,3 +58,24 @@ test('demo user and submission records expire automatically', () => {
   assert.deepEqual(userTtl?.partialFilterExpression, { isDemo: true });
   assert.equal(submissionTtl?.expireAfterSeconds, 0);
 });
+
+test('Pro is per language: it opens the first 50 there only, and Pro Plus opens a whole language', async () => {
+  const { tierOf, lessonLimit, levelOf } = await import('../services/learningAccess.js');
+  const { proCutoff } = await import('../services/proCutoff.js');
+  const free = { proLanguages: [], unlockedLanguages: [] };
+  const pyPro = { proLanguages: ['python'], unlockedLanguages: [] };
+  const later = { language: 'python', category: 'python-loops-lists', questionOrder: 5, order: 4050 };
+  assert.equal(canAccessTask(free, later, 0), false);
+  assert.equal(canAccessTask(pyPro, later, 4100), true, 'inside the first 50 of Python');
+  assert.equal(canAccessTask(pyPro, { ...later, order: 9000 }, 4100), false, 'beyond the first 50');
+  assert.equal(await proCutoff(pyPro, 'c'), 0, 'Pro in Python adds nothing in C');
+  assert.equal(canAccessTask({ ...pyPro, unlockedLanguages: ['python'] }, { ...later, order: 9000 }, 0), true);
+  assert.equal(tierOf(free), 'free');
+  assert.equal(tierOf(pyPro), 'pro');
+  assert.equal(tierOf({ proLanguages: [], unlockedLanguages: ['c'] }), 'plus', 'older unlocks count as Pro Plus');
+  assert.equal(levelOf(pyPro, 'python'), 'pro');
+  assert.equal(levelOf(pyPro, 'c'), 'free');
+  assert.equal(lessonLimit(pyPro, 'python'), 50);
+  assert.equal(lessonLimit(pyPro, 'c'), 10);
+  assert.equal(lessonLimit({ unlockedLanguages: ['c'] }, 'c'), Infinity);
+});

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
 import ActivityLog from '../models/ActivityLog.js';
 import Task from '../models/Task.js';
+import Submission from '../models/Submission.js';
 import { periodWindow } from '../services/periodLeaderboard.js';
 import { leaderboard } from '../controllers/leaderboardController.js';
 
@@ -169,3 +170,28 @@ test('weeks start on Monday and months on the 1st, both in UTC', () => {
   assert.equal(periodWindow('month', wednesday).resetsAt.toISOString(), '2026-12-01T00:00:00.000Z');
   assert.equal(periodWindow('week', new Date('2026-11-29T23:00:00Z')).start.toISOString(), '2026-11-23T00:00:00.000Z');
 })
+
+test('a public profile shows only the safe fields and a rank', async () => {
+  const { publicProfile } = await import('../controllers/publicProfileController.js');
+  const id = new mongoose.Types.ObjectId();
+  const row = { _id: id, name: 'Zen', email: 'zen@example.com', avatarUrl: null, level: 4, points: 340, createdAt: new Date('2026-01-01'), lastActiveAt: new Date(), unlockedLanguages: ['c'], proLanguages: [] };
+  const find = mock.method(User, 'findOne', () => ({ select: () => ({ lean: async () => row }) }));
+  const count = mock.method(User, 'countDocuments', async (filter) => (filter.$or ? 6 : 40));
+  let calls = 0;
+  const subs = mock.method(Submission, 'aggregate', async () => (calls++ === 0 ? [{ _id: '2026-03-02' }, { _id: '2026-03-01' }] : [{ _id: 'python' }]));
+  const html = mock.method(WebDevelopmentProgress, 'aggregate', async () => [{ _id: '2026-03-02' }]);
+  const htmlSeen = mock.method(WebDevelopmentProgress, 'exists', async () => ({ _id: 1 }));
+  const res = { body: null, code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  await publicProfile({ params: { id: id.toString() } }, res);
+  assert.equal(res.body.profile.rank, 7);
+  assert.equal(res.body.profile.overall, 40);
+  assert.equal(res.body.profile.tier, 'plus');
+  assert.equal(res.body.profile.online, true);
+  assert.equal('email' in res.body.profile, false, 'no email is ever sent');
+  assert.deepEqual(res.body.activity, [{ date: '2026-03-01', count: 1 }, { date: '2026-03-02', count: 1 }], 'days are active or not, never counts');
+  assert.deepEqual(res.body.profile.languages, ['python', 'html']);
+  find.mock.restore(); count.mock.restore(); subs.mock.restore(); html.mock.restore(); htmlSeen.mock.restore();
+  const bad = { code: 200, status(c) { this.code = c; return this; }, json() { return this; } };
+  await publicProfile({ params: { id: 'nope' } }, bad);
+  assert.equal(bad.code, 404);
+});

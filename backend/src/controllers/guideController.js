@@ -1,11 +1,10 @@
 import Task from '../models/Task.js';
 import { GUIDES } from '../data/guides/index.js';
 import { getStatusMap } from './taskController.js';
-import { FREE_QUESTION_LIMIT, hasLanguageLearningAccess } from '../services/learningAccess.js';
+import { lessonLimit } from '../services/learningAccess.js';
 
-// The first lessons are free like the first questions; the rest follow the language unlock.
-export const isLessonLocked = (user, language, lesson) =>
-  lesson.n > FREE_QUESTION_LIMIT && !hasLanguageLearningAccess(user, language);
+// The first lessons are free like the first questions, Pro opens more, and a language unlock opens them all.
+export const isLessonLocked = (user, language, lesson) => lesson.n > lessonLimit(user, language);
 
 const minutesToRead = (lesson) => Math.max(2, Math.round(lesson.steps.length * 1.2 + 1));
 

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Input from '../components/Input'
 import CodeInput from '../components/CodeInput'
 import AuthShell from '../components/AuthShell'
+import { trackEvent } from '../utils/analytics'
 import GoogleSignInButton, { googleEnabled } from '../components/GoogleSignInButton'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage } from '../api/client'
@@ -80,6 +81,7 @@ export default function Signup() {
     setLoading(true)
     try {
       await verifySignup(verifying.email, value)
+      trackEvent('Signup', { method: 'Email' })
       navigate('/dashboard', { replace: true })
     } catch (err) {
       setCodeError(getErrorMessage(err, 'Could not verify the code'))
@@ -152,6 +154,7 @@ export default function Signup() {
               setServerError('')
               try {
                 await loginWithGoogle(credential)
+                trackEvent('Signup', { method: 'Google' })
                 navigate('/dashboard', { replace: true })
               } catch (err) {
                 setServerError(getErrorMessage(err, 'Google sign-in failed'))

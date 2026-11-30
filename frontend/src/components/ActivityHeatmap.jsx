@@ -27,7 +27,9 @@ const levelClass = (count) => {
 }
 
 /** A year of submissions as a GitHub-style grid. Takes `{ asOf, activity }` from the activity endpoint. */
-export default function ActivityHeatmap({ asOf, activity }) {
+export default function ActivityHeatmap({ asOf, activity, variant = 'own' }) {
+  // On someone else's profile only active or not is shown, never how many questions.
+  const publicView = variant === 'public'
   const todayUtc = new Date(`${asOf}T00:00:00.000Z`)
   const rangeStart = new Date(todayUtc)
   rangeStart.setUTCDate(rangeStart.getUTCDate() - 364)
@@ -67,13 +69,17 @@ export default function ActivityHeatmap({ asOf, activity }) {
     timeZone: 'UTC',
   }).format(date)
 
+  const label = (count, date) => (publicView ? `${count ? 'Active' : 'No activity'} on ${formatDate(date)}` : `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}`)
+
   return (
     <section aria-label="Learning activity" className={`p-5 ${panel}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-sm font-medium text-fg">
-          <span className={mono}>{yearTotal}</span> submission{yearTotal === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span>
+          {publicView
+            ? <><span className={mono}>{activeDays}</span> active day{activeDays === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span></>
+            : <><span className={mono}>{yearTotal}</span> submission{yearTotal === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span></>}
         </h2>
-        <p className={`text-xs text-fg-subtle ${mono}`}>{activeDays} active day{activeDays === 1 ? '' : 's'}</p>
+        {!publicView && <p className={`text-xs text-fg-subtle ${mono}`}>{activeDays} active day{activeDays === 1 ? '' : 's'}</p>}
       </div>
       <div className="mt-4 overflow-x-auto pb-1" role="region" aria-label="Submission activity over the last year" tabIndex={0}>
         <div className="min-w-[720px]">
@@ -94,9 +100,9 @@ export default function ActivityHeatmap({ asOf, activity }) {
                     <span
                       key={key}
                       role="img"
-                      title={inRange ? `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}` : undefined}
-                      aria-label={inRange ? `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}` : undefined}
-                      className={`size-3 rounded-[2px] ${inRange ? levelClass(count) : 'invisible'}`}
+                      title={inRange ? label(count, date) : undefined}
+                      aria-label={inRange ? label(count, date) : undefined}
+                      className={`size-3 rounded-[2px] ${inRange ? levelClass(publicView && count ? 4 : count) : 'invisible'}`}
                     />
                   ))}
                 </div>
@@ -106,11 +112,11 @@ export default function ActivityHeatmap({ asOf, activity }) {
         </div>
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
-        <span className="mr-1">Less</span>
-        {[0, 1, 2, 3, 4].map((count) => (
+        <span className="mr-1">{publicView ? 'Inactive' : 'Less'}</span>
+        {(publicView ? [0, 4] : [0, 1, 2, 3, 4]).map((count) => (
           <span key={count} aria-hidden="true" className={`size-3 rounded-[2px] ${levelClass(count)}`} />
         ))}
-        <span className="ml-1">More</span>
+        <span className="ml-1">{publicView ? 'Active' : 'More'}</span>
       </div>
     </section>
   )

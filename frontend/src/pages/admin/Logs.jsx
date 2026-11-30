@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AdminTabs from './AdminTabs'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { fetchLogs } from '../../api/admin'
@@ -38,6 +39,7 @@ export default function AdminLogs() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
+      <AdminTabs active="logs" />
       <header>
         <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Activity log</h2>
         <p className="mt-1 text-sm text-fg-muted">Sign-ups, sign-ins, solved questions and access changes, newest first.</p>

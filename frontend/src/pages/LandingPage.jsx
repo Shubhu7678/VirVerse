@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { trackEvent } from '../utils/analytics'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import Icon, { icons } from '../components/Icon'
@@ -109,7 +110,7 @@ export default function LandingPage() {
   }, [])
   const destination = user ? (isAdmin ? '/admin' : '/dashboard') : '/signup'
   const ctaLabel = loading ? 'Checking session…' : user ? 'Go to dashboard' : 'Start learning'
-  const guard = (event) => { if (loading) event.preventDefault(); else setMenuOpen(false) }
+  const guard = (event) => { if (loading) event.preventDefault(); else { setMenuOpen(false); if (!user) trackEvent('CTA Click') } }
   const close = () => setMenuOpen(false)
 
   return (
