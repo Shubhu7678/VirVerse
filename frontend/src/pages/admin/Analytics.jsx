@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchAnalytics } from '../../api/admin'
+import { fetchAnalytics, sendBackendTestError } from '../../api/admin'
 import useAsync from '../../hooks/useAsync'
 import { LoadingBlock, ErrorBlock } from '../../components/States'
 import AdminTabs from './AdminTabs'
@@ -99,6 +99,32 @@ function QuestionTable({ title, subtitle, rows, empty, right }) {
   )
 }
 
+// Lets an admin confirm that Sentry is connected: each button makes an error on purpose, and it should appear in Sentry.
+function MonitoringCheck() {
+  const [message, setMessage] = useState('')
+  const frontend = () => {
+    setMessage('Sent. A "Test error from the admin panel" issue should appear in your frontend Sentry project within a minute.')
+    // Thrown outside React, so it is reported like any other crash in the browser.
+    setTimeout(() => { throw new Error('Test error from the admin panel (frontend). Nothing is wrong.') }, 0)
+  }
+  const backend = async () => {
+    const status = await sendBackendTestError()
+    setMessage(status === 500 ? 'Sent. A "Monitoring test" issue should appear in your backend Sentry project within a minute.' : `The server answered ${status || 'nothing'}, not 500. Check that you are signed in as admin.`)
+  }
+  const btn = 'inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2'
+  return (
+    <section aria-label="Error monitoring check" className={`${panel} p-5`}>
+      <h3 className="text-base font-semibold text-fg">Error monitoring</h3>
+      <p className="text-[13px] text-fg-subtle">Not sure Sentry is connected? Make a test error on purpose and look for it in Sentry. Students never see this.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={frontend} className={btn}>Send a test error from the browser</button>
+        <button type="button" onClick={backend} className={btn}>Send a test error from the server</button>
+      </div>
+      {message && <p role="status" className="mt-3 text-[13px] text-fg-muted">{message}</p>}
+    </section>
+  )
+}
+
 export default function AdminAnalytics() {
   const [days, setDays] = useState(30)
   const { data, loading, error } = useAsync(() => fetchAnalytics(days), `admin-analytics-${days}`)
@@ -151,6 +177,7 @@ export default function AdminAnalytics() {
             empty="Not enough attempts yet. A question needs 5 attempts to appear here."
             right={(r) => `${r.failPercent}% fail`}
           />
+          <MonitoringCheck />
         </>
       )}
     </div>

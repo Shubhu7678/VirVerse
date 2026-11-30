@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react'
 import PageTracker from './components/PageTracker'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
@@ -49,8 +50,20 @@ function PageFallback() {
   )
 }
 
+// Shown only if the whole app crashes, outside every page-level boundary.
+function CrashScreen() {
+  return (
+    <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+      <h1 className="text-xl font-semibold text-fg">Something went wrong</h1>
+      <p className="max-w-sm text-sm text-fg-muted">VirVerse hit an unexpected problem. We have been told about it. Reloading usually fixes it.</p>
+      <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-cta px-5 py-2 text-sm font-medium text-cta-fg">Reload page</button>
+    </div>
+  )
+}
+
 export default function App() {
   return (
+    <Sentry.ErrorBoundary fallback={<CrashScreen />}>
     <BrowserRouter>
       <PageTracker />
       <AuthProvider>
@@ -155,5 +168,6 @@ export default function App() {
         </ThemeSyncProvider>
       </AuthProvider>
     </BrowserRouter>
+    </Sentry.ErrorBoundary>
   )
 }

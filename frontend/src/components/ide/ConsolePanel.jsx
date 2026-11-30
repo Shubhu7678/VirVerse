@@ -267,7 +267,7 @@ function TerminalTab({ run, events, sendInput }) {
 }
 
 export default function ConsolePanel({
-  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false, inputNotice = '',
+  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false, inputNotice = '', help = null,
 }) {
   const stdinRef = useRef(null)
   // When a run was held back because the program reads input, put the cursor in the box.
@@ -336,6 +336,7 @@ export default function ConsolePanel({
             />
           </div>
         )}
+        {(tab === 'output' || (tab === 'tests' && showTests)) && help}
         {tab === 'output' && <OutputTab {...run} />}
         {tab === 'tests' && showTests && <TestsTab {...test} />}
       </div>

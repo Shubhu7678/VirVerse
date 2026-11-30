@@ -13,3 +13,5 @@ export const deleteStudent = (id, confirmEmail) => api.delete(`/admin/students/$
 export const fetchEmails = (params) => api.get('/admin/emails', { params }).then((r) => r.data)
 export const fetchAnalytics = (days) => api.get('/admin/analytics', { params: { days } }).then((r) => r.data)
 export const setStudentLevels = (id, levels) => api.put(`/admin/students/${id}/levels`, { levels }).then((r) => r.data)
+// Makes the server fail on purpose, so an admin can check that error monitoring is connected.
+export const sendBackendTestError = () => api.post('/admin/monitoring-test').then(() => null, (err) => err?.response?.status ?? 0)

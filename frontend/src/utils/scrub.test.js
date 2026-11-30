@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanUrl, scrubEvent } from './monitoring.js'
+import { cleanUrl, scrubEvent } from './scrub.js'
 
 test('secret parts of URLs are removed', () => {
   assert.equal(cleanUrl('https://app.example/reset-password?token=abc&x=1'), 'https://app.example/reset-password?token=[removed]&x=1')

@@ -14,7 +14,8 @@
     "python:verify": "node src/scripts/verifyPythonQuestions.js",
     "guide:verify": "node src/scripts/verifyGuide.js",
     "questions:build": "node src/scripts/buildQuestions.js",
-    "questions:verify": "node src/scripts/verifyQuestions.js"
+    "questions:verify": "node src/scripts/verifyQuestions.js",
+    "smoke": "node src/scripts/smokeTest.js"
   },
   "keywords": [],
   "author": "",

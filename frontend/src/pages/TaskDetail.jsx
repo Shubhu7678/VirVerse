@@ -16,6 +16,8 @@ import { Check, ChevronRight, Copy, Minus, Play, Plus, RotateCcw, WrapText } fro
 import ProblemPanel from '../components/ide/ProblemPanel'
 import CodeEditor from '../components/ide/CodeEditor'
 import ConsolePanel from '../components/ide/ConsolePanel'
+import StuckHelp from '../components/ide/StuckHelp'
+import { openChatGpt } from '../utils/askChatGpt'
 import ResizeHandle from '../components/ide/ResizeHandle'
 import { rememberTask } from '../utils/lastTask'
 import { taskPath, topicPath } from '../utils/languageRoutes'
@@ -116,6 +118,8 @@ function Workspace({ task, assignmentId }) {
   const [run, setRun] = useState({ running: false, runError: '', result: null })
   const [test, setTest] = useState({ submitting: false, submitError: '', submission: null })
   const [status, setStatus] = useState(task.status)
+  // Failed tries in a row on this question, and the latest one, so a stuck student can ask ChatGPT for help.
+  const [stuck, setStuck] = useState({ fails: 0, attempt: null })
   const busyRef = useRef(false)
 
   const [split, setSplit] = useState(0.34)
@@ -151,6 +155,7 @@ function Workspace({ task, assignmentId }) {
     try {
       const result = await runCode({ code, stdin, language: task.language })
       setRun({ running: false, runError: '', result })
+      setStuck((s) => (result.status === 'Success' ? { fails: 0, attempt: null } : { fails: s.fails + 1, attempt: { kind: 'run', run: result } }))
     } catch (err) {
       setRun({ running: false, runError: getErrorMessage(err, 'Could not run your code'), result: null })
     } finally {
@@ -166,6 +171,7 @@ function Workspace({ task, assignmentId }) {
     try {
       const submission = await submitSolution({ taskSlug: task.slug, code, assignmentId })
       setTest({ submitting: false, submitError: '', submission })
+      setStuck((s) => (submission.status === 'Accepted' ? { fails: 0, attempt: null } : { fails: s.fails + 1, attempt: { kind: 'submit', submission } }))
       if (submission.status === 'Accepted') {
         if (submission.reward) {
           updateGamification({ points: submission.reward.totalPoints, level: submission.reward.level })
@@ -228,7 +234,7 @@ function Workspace({ task, assignmentId }) {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row" ref={layoutRef} style={{ '--left': `${split * 100}%` }}>
         <section data-tour="ide-problem" className={`min-h-70 overflow-auto bg-surface lg:w-(--left) lg:flex-none ${pane === 'code' ? 'max-lg:hidden' : ''}`}>
-          <ProblemPanel task={task} status={status} />
+          <ProblemPanel task={task} status={status} onAskAi={() => { openChatGpt({ task, code, attempt: stuck.attempt }); setToast('Opening ChatGPT. The message is also copied, in case you need to paste it.', 'success') }} />
           <div className="border-t border-line p-4 lg:hidden">
             <Button type="button" onClick={() => setPane('code')} fullWidth>
               Start coding <Icon d={icons.arrow} className="size-4" />
@@ -337,7 +343,7 @@ function Workspace({ task, assignmentId }) {
           />
 
           <div data-tour="ide-console" className="min-h-30 flex-none basis-(--console) [&>div]:h-full [&>div]:min-h-0">
-            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} />
+            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />} />
           </div>
         </section>
       </div>

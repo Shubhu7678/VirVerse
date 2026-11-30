@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { DifficultyBadge, StatusBadge } from '../Badges'
 import { fetchTaskSolution } from '../../api/tasks'
 import { getErrorMessage } from '../../api/client'
-import { Lightbulb } from 'lucide-react'
+import { Lightbulb, Sparkles } from 'lucide-react'
 import Icon, { icons } from '../Icon'
 import DocumentationDrawer from './DocumentationDrawer'
 import { Link } from 'react-router-dom'
@@ -91,7 +91,7 @@ function Description({ text }) {
   ))
 }
 
-export default function ProblemPanel({ task, status }) {
+export default function ProblemPanel({ task, status, onAskAi }) {
   const [hintOpen, setHintOpen] = useState(false)
   const [solutionOpen, setSolutionOpen] = useState(false)
   const [solutionLoading, setSolutionLoading] = useState(false)
@@ -126,6 +126,18 @@ export default function ProblemPanel({ task, status }) {
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-xl font-semibold tracking-tight text-fg">{task.title}</h2>
+          <div className="flex shrink-0 items-center gap-2">
+          {onAskAi && (
+            <button
+              type="button"
+              onClick={onAskAi}
+              title="Open ChatGPT with this question and your code. It explains the answer in beginner words."
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line-strong px-2.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+              <span>Ask ChatGPT</span>
+            </button>
+          )}
           <button
             ref={docsTriggerRef}
             type="button"
@@ -138,6 +150,7 @@ export default function ProblemPanel({ task, status }) {
             <Icon d={icons.bookOpen} className="size-4" />
             <span>Docs</span>
           </button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DifficultyBadge level={task.difficulty} />
