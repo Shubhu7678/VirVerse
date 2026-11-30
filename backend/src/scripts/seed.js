@@ -24,11 +24,26 @@ function loadBuilt() {
   return all;
 }
 
+// Questions whose slug changed when they were rewritten for beginners. The old document is renamed first, so it keeps
+// its _id and every student's submissions and "solved" mark stay linked to the question in the same place.
+export const RENAMED = {
+  'greet-by-name': 'next-year-age',
+  'right-triangle-of-stars': 'rectangle-area-and-perimeter',
+  'echo-a-full-line': 'pencils-and-pens-total',
+  'number-pyramid': 'reverse-three-digit-number',
+};
+
 // Upserts by slug: re-running never duplicates, never deletes, and keeps each task's _id,
 // so existing submissions and completion records stay linked.
 async function seed() {
   const questions = loadBuilt();
   await mongoose.connect(process.env.MONGO_URI);
+
+  for (const [from, to] of Object.entries(RENAMED)) {
+    if (await Task.exists({ slug: to })) continue; // already renamed on an earlier run
+    // Only the Basics copy: other topics have their own, unrelated questions with similar names.
+    await Task.updateOne({ slug: from, category: 'basics' }, { $set: { slug: to } });
+  }
 
   const ops = questions.map((q) => ({
     updateOne: {

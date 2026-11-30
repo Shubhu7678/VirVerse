@@ -221,9 +221,9 @@
     "category": "basics",
     "difficulty": "Easy",
     "description": "Print a box of stars with 3 rows and 5 columns.\n\nInput\nNo input.\n\nOutput\nThree lines, each containing `*****`.",
-    "hint": "Print the same five-star row three times; a short loop can repeat it.",
-    "solution": "#include <stdio.h>\n\nint main(void) {\n    for (int row = 0; row < 3; row++) {\n        printf(\"*****\\n\");\n    }\n    return 0;\n}",
-    "solutionNotes": "The loop repeats the same five-star row three times, printing a newline after each row.",
+    "hint": "Use printf three times. Each call prints one row of five stars and then a new line.",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    printf(\"*****\\n\");\n    printf(\"*****\\n\");\n    printf(\"*****\\n\");\n    return 0;\n}",
+    "solutionNotes": "Each printf call prints one row of five stars followed by a newline, so three calls make the three rows.",
     "exampleInput": "",
     "exampleOutput": "*****\n*****\n*****",
     "constraints": [
@@ -256,44 +256,44 @@
     "questionOrder": 6
   },
   {
-    "slug": "greet-by-name",
-    "title": "Greet by Name",
+    "slug": "next-year-age",
+    "title": "Next Year Age",
     "category": "basics",
     "difficulty": "Easy",
-    "description": "Read a single word (a name without spaces) and print `Hello, NAME!`.\n\nInput\nOne word.\n\nOutput\nOne line: `Hello, ` followed by the name and `!`.",
-    "hint": "Store the word in a character array, then use `%s` in your greeting.",
-    "solution": "#include <stdio.h>\n\nint main(void) {\n    char name[50];\n    scanf(\"%49s\", name);\n    printf(\"Hello, %s!\\n\", name);\n    return 0;\n}",
-    "solutionNotes": "The character array stores the input word. `%s` prints it between the fixed greeting text.",
-    "exampleInput": "Alice",
-    "exampleOutput": "Hello, Alice!",
+    "description": "Read your age as an integer and print how old you will be next year.\n\nInput\nOne integer: the age.\n\nOutput\nOne line: `Next year you will be N.` where N is the age plus one.",
+    "hint": "Read the age with scanf, then print age + 1 inside the sentence.",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    int age;\n    scanf(\"%d\", &age);\n    printf(\"Next year you will be %d.\\n\", age + 1);\n    return 0;\n}",
+    "solutionNotes": "Adding 1 to the age gives next year, and %d puts that number inside the sentence.",
+    "exampleInput": "12",
+    "exampleOutput": "Next year you will be 13.",
     "constraints": [
-      "The name has 1 to 40 letters and no spaces."
+      "1 <= age <= 120"
     ],
     "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your code here\n\n    return 0;\n}\n",
     "testCases": [
       {
-        "input": "Alice",
-        "expectedOutput": "Hello, Alice!",
+        "input": "12",
+        "expectedOutput": "Next year you will be 13.",
         "isHidden": false
       },
       {
-        "input": "Bob",
-        "expectedOutput": "Hello, Bob!",
+        "input": "1",
+        "expectedOutput": "Next year you will be 2.",
         "isHidden": false
       },
       {
-        "input": "X",
-        "expectedOutput": "Hello, X!",
+        "input": "99",
+        "expectedOutput": "Next year you will be 100.",
         "isHidden": true
       },
       {
-        "input": "Bartholomew",
-        "expectedOutput": "Hello, Bartholomew!",
+        "input": "45",
+        "expectedOutput": "Next year you will be 46.",
         "isHidden": true
       },
       {
-        "input": "Zed",
-        "expectedOutput": "Hello, Zed!",
+        "input": "20",
+        "expectedOutput": "Next year you will be 21.",
         "isHidden": true
       }
     ],
@@ -486,44 +486,49 @@
     "questionOrder": 11
   },
   {
-    "slug": "right-triangle-of-stars",
-    "title": "Right Triangle of Stars",
+    "slug": "rectangle-area-and-perimeter",
+    "title": "Area and Perimeter of a Rectangle",
     "category": "basics",
     "difficulty": "Medium",
-    "description": "Read `n` and print a right triangle of stars with `n` rows. Row `i` has `i` stars.\n\nInput\nOne integer n.\n\nOutput\nn lines; line i contains i stars and nothing else.",
-    "hint": "Use an outer loop for rows and an inner loop that prints as many stars as the row number.",
-    "solution": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n\n    for (int row = 1; row <= n; row++) {\n        for (int column = 0; column < row; column++) {\n            putchar('*');\n        }\n        putchar('\\n');\n    }\n\n    return 0;\n}",
-    "solutionNotes": "The outer loop selects each row. The inner loop prints one star per row number, then a newline ends that row.",
-    "exampleInput": "3",
-    "exampleOutput": "*\n**\n***",
+    "description": "Read the length and width of a rectangle (two integers) and print its area and its perimeter.\n\nInput\nTwo integers: length and width.\n\nOutput\nTwo lines: `Area: A` and `Perimeter: P`.",
+    "hint": "Area is length times width. Perimeter is 2 times (length plus width).",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    int length, width;\n    scanf(\"%d %d\", &length, &width);\n\n    printf(\"Area: %d\\n\", length * width);\n    printf(\"Perimeter: %d\\n\", 2 * (length + width));\n    return 0;\n}",
+    "solutionNotes": "Multiplying the two sides gives the area. Adding them and doubling gives the distance around the rectangle.",
+    "exampleInput": "3 5",
+    "exampleOutput": "Area: 15\nPerimeter: 16",
     "constraints": [
-      "1 <= n <= 20"
+      "1 <= length, width <= 1000"
     ],
     "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your code here\n\n    return 0;\n}\n",
     "testCases": [
       {
-        "input": "3",
-        "expectedOutput": "*\n**\n***",
+        "input": "3 5",
+        "expectedOutput": "Area: 15\nPerimeter: 16",
         "isHidden": false
       },
       {
-        "input": "5",
-        "expectedOutput": "*\n**\n***\n****\n*****",
+        "input": "1 1",
+        "expectedOutput": "Area: 1\nPerimeter: 4",
         "isHidden": false
       },
       {
-        "input": "1",
-        "expectedOutput": "*",
+        "input": "1000 1000",
+        "expectedOutput": "Area: 1000000\nPerimeter: 4000",
+        "isHidden": false
+      },
+      {
+        "input": "12 7",
+        "expectedOutput": "Area: 84\nPerimeter: 38",
         "isHidden": true
       },
       {
-        "input": "20",
-        "expectedOutput": "*\n**\n***\n****\n*****\n******\n*******\n********\n*********\n**********\n***********\n************\n*************\n**************\n***************\n****************\n*****************\n******************\n*******************\n********************",
+        "input": "50 2",
+        "expectedOutput": "Area: 100\nPerimeter: 104",
         "isHidden": true
       },
       {
-        "input": "2",
-        "expectedOutput": "*\n**",
+        "input": "9 9",
+        "expectedOutput": "Area: 81\nPerimeter: 36",
         "isHidden": true
       }
     ],
@@ -722,44 +727,50 @@
     "questionOrder": 16
   },
   {
-    "slug": "echo-a-full-line",
-    "title": "Echo a Full Line",
+    "slug": "pencils-and-pens-total",
+    "title": "Pencils and Pens Total",
     "category": "basics",
     "difficulty": "Medium",
-    "description": "Read one whole line of text (it may contain spaces) and print it back inside angle brackets, like `<text>`.\n\nInput\nOne line of text.\n\nOutput\nThe line wrapped in `<` and `>`.",
-    "hint": "`fgets` reads spaces too. Remove its trailing newline before wrapping the text in angle brackets.",
-    "solution": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char line[200];\n    if (!fgets(line, sizeof line, stdin)) {\n        return 0;\n    }\n\n    line[strcspn(line, \"\\r\\n\")] = '\\0';\n    printf(\"<%s>\\n\", line);\n    return 0;\n}",
-    "solutionNotes": "`fgets` reads spaces and the newline. `strcspn` finds the line ending so it can be removed before printing.",
-    "exampleInput": "hello world\n",
-    "exampleOutput": "<hello world>",
+    "description": "A shop sells pencils and pens. Read the price and the number bought of pencils, then the price and the number bought of pens (four integers), and print the total bill.\n\nInput\nFour integers: pencil price, pencil count, pen price, pen count.\n\nOutput\nOne line: `Total: T`.",
+    "hint": "Multiply each price by its count, then add the two amounts together.",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    int pencilPrice, pencils, penPrice, pens;\n    scanf(\"%d %d %d %d\", &pencilPrice, &pencils, &penPrice, &pens);\n\n    int total = pencilPrice * pencils + penPrice * pens;\n    printf(\"Total: %d\\n\", total);\n    return 0;\n}",
+    "solutionNotes": "Each item costs price times count. Adding the two item totals gives the bill.",
+    "exampleInput": "5 3 10 2",
+    "exampleOutput": "Total: 35",
     "constraints": [
-      "The line has 1 to 80 characters and ends with a newline."
+      "1 <= price <= 1000",
+      "0 <= count <= 100"
     ],
     "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your code here\n\n    return 0;\n}\n",
     "testCases": [
       {
-        "input": "hello world\n",
-        "expectedOutput": "<hello world>",
+        "input": "5 3 10 2",
+        "expectedOutput": "Total: 35",
         "isHidden": false
       },
       {
-        "input": "C is great\n",
-        "expectedOutput": "<C is great>",
+        "input": "1 1 1 1",
+        "expectedOutput": "Total: 2",
         "isHidden": false
       },
       {
-        "input": "a\n",
-        "expectedOutput": "<a>",
+        "input": "1000 100 1000 100",
+        "expectedOutput": "Total: 200000",
+        "isHidden": false
+      },
+      {
+        "input": "7 0 12 4",
+        "expectedOutput": "Total: 48",
         "isHidden": true
       },
       {
-        "input": "one two  three\n",
-        "expectedOutput": "<one two  three>",
+        "input": "20 5 15 5",
+        "expectedOutput": "Total: 175",
         "isHidden": true
       },
       {
-        "input": "The quick brown fox jumps\n",
-        "expectedOutput": "<The quick brown fox jumps>",
+        "input": "3 9 8 6",
+        "expectedOutput": "Total: 75",
         "isHidden": true
       }
     ],
@@ -819,44 +830,49 @@
     "questionOrder": 18
   },
   {
-    "slug": "number-pyramid",
-    "title": "Number Pyramid",
+    "slug": "reverse-three-digit-number",
+    "title": "Reverse a Three-Digit Number",
     "category": "basics",
     "difficulty": "Hard",
-    "description": "Read `n` and print a centered pyramid of numbers. Row `i` (starting at 1) has `n - i` leading spaces followed by the digits `1` to `i` and then back down to `1`, with no separators. For n = 3:\n`  1`\n` 121`\n`12321`\n\nInput\nOne integer n.\n\nOutput\nn lines forming the pyramid.",
-    "hint": "For each row, print leading spaces, count upward from 1, then count back down to 1.",
-    "solution": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n\n    for (int row = 1; row <= n; row++) {\n        for (int space = 0; space < n - row; space++) {\n            putchar(' ');\n        }\n        for (int number = 1; number <= row; number++) {\n            printf(\"%d\", number);\n        }\n        for (int number = row - 1; number >= 1; number--) {\n            printf(\"%d\", number);\n        }\n        putchar('\\n');\n    }\n\n    return 0;\n}",
-    "solutionNotes": "Each row starts with its padding, then prints an ascending sequence and a descending sequence without repeating the peak.",
-    "exampleInput": "3",
-    "exampleOutput": "  1\n 121\n12321",
+    "description": "Read a three-digit number and print its digits in reverse order. Keep every digit, so 120 becomes `021`.\n\nInput\nOne integer n.\n\nOutput\nThe three digits in reverse order, with no spaces.",
+    "hint": "Get the hundreds with n / 100, the tens with n / 10 % 10 and the ones with n % 10. Then print ones, tens, hundreds.",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n\n    int hundreds = n / 100;\n    int tens = n / 10 % 10;\n    int ones = n % 10;\n\n    printf(\"%d%d%d\\n\", ones, tens, hundreds);\n    return 0;\n}",
+    "solutionNotes": "Division and remainder pull the three digits apart. Printing them in the opposite order reverses the number, and keeps a leading zero if there is one.",
+    "exampleInput": "123",
+    "exampleOutput": "321",
     "constraints": [
-      "1 <= n <= 9"
+      "100 <= n <= 999"
     ],
     "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your code here\n\n    return 0;\n}\n",
     "testCases": [
       {
-        "input": "3",
-        "expectedOutput": "  1\n 121\n12321",
+        "input": "123",
+        "expectedOutput": "321",
         "isHidden": false
       },
       {
-        "input": "4",
-        "expectedOutput": "   1\n  121\n 12321\n1234321",
+        "input": "100",
+        "expectedOutput": "001",
         "isHidden": false
       },
       {
-        "input": "1",
-        "expectedOutput": "1",
+        "input": "905",
+        "expectedOutput": "509",
+        "isHidden": false
+      },
+      {
+        "input": "999",
+        "expectedOutput": "999",
         "isHidden": true
       },
       {
-        "input": "9",
-        "expectedOutput": "        1\n       121\n      12321\n     1234321\n    123454321\n   12345654321\n  1234567654321\n 123456787654321\n12345678987654321",
+        "input": "450",
+        "expectedOutput": "054",
         "isHidden": true
       },
       {
-        "input": "2",
-        "expectedOutput": " 1\n121",
+        "input": "370",
+        "expectedOutput": "073",
         "isHidden": true
       }
     ],
@@ -869,9 +885,9 @@
     "category": "basics",
     "difficulty": "Hard",
     "description": "You have unlimited coins of value 25, 10, 5 and 1. Given an amount, print how many coins of each kind the greedy method uses (largest coin first), and the total number of coins.\n\nInput\nOne integer amount.\n\nOutput\nFour lines: `25: a`, `10: b`, `5: c`, `1: d`, then a fifth line `Total: t`.",
-    "hint": "Process coin values from largest to smallest. For each value, use division for its count and remainder for what is left.",
-    "solution": "#include <stdio.h>\n\nint main(void) {\n    int amount;\n    scanf(\"%d\", &amount);\n\n    int coins[] = {25, 10, 5, 1};\n    int totalCoins = 0;\n\n    for (int i = 0; i < 4; i++) {\n        int count = amount / coins[i];\n        amount %= coins[i];\n        totalCoins += count;\n        printf(\"%d: %d\\n\", coins[i], count);\n    }\n\n    printf(\"Total: %d\\n\", totalCoins);\n    return 0;\n}",
-    "solutionNotes": "For each denomination, division gives how many coins fit. Keep the remainder for the next denomination and accumulate the total.",
+    "hint": "Take one coin at a time, largest first. Division tells how many fit, and the remainder (%) is what is left for the next coin.",
+    "solution": "#include <stdio.h>\n\nint main(void) {\n    int amount;\n    scanf(\"%d\", &amount);\n\n    int quarters = amount / 25;\n    amount = amount % 25;\n    int dimes = amount / 10;\n    amount = amount % 10;\n    int nickels = amount / 5;\n    int pennies = amount % 5;\n\n    printf(\"25: %d\\n\", quarters);\n    printf(\"10: %d\\n\", dimes);\n    printf(\"5: %d\\n\", nickels);\n    printf(\"1: %d\\n\", pennies);\n    printf(\"Total: %d\\n\", quarters + dimes + nickels + pennies);\n    return 0;\n}",
+    "solutionNotes": "For each coin, division gives how many fit and the remainder carries on to the next smaller coin. Add the four counts for the total.",
     "exampleInput": "68",
     "exampleOutput": "25: 2\n10: 1\n5: 1\n1: 3\nTotal: 7",
     "constraints": [

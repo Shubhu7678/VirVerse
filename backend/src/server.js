@@ -16,6 +16,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import webDevelopmentRoutes from './routes/webDevelopmentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import publicRoutes from './routes/publicRoutes.js';
 import { attachInteractiveExecution } from './services/executor/interactiveSocket.js';
 
 const app = express();
@@ -39,6 +40,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/web-development', webDevelopmentRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 

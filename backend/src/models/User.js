@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema(
     passwordResetExpiresAt: { type: Date, default: null, select: false },
     // Sessions issued before this moment stop working (set when the password is reset).
     passwordChangedAt: { type: Date, default: null },
+    // The unguessable token in the student's shareable profile link. Absent while sharing is off.
+    shareSlug: { type: String, default: undefined, unique: true, sparse: true },
     // Refreshed at most once a minute while the student is using the app.
     lastActiveAt: { type: Date, default: null },
     // Set by an admin; the student can read the chat but not post until this moment passes.
@@ -70,6 +72,7 @@ userSchema.methods.toSafeObject = function () {
     isAdmin: this.platformRole === 'super_admin',
     unlockedLanguages: this.unlockedLanguages ?? [],
     proLanguages: this.proLanguages ?? [],
+    shareSlug: this.shareSlug ?? null,
     tier: tierOf(this),
     points: this.points ?? 0,
     level: this.level ?? 1,

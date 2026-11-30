@@ -1,3 +1,4 @@
+import { setSharing } from '../controllers/shareController.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { body } from 'express-validator';
@@ -66,6 +67,7 @@ const preferencesLimiter = rateLimit({
 
 router.get('/me', protect, me);
 router.put('/preferences', protect, preferencesLimiter, updatePreferences);
+router.put('/share', protect, preferencesLimiter, setSharing);
 
 // Profile photos: ask for permission, report the upload, then switch between photos.
 const avatarLimiter = rateLimit({

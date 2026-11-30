@@ -50,17 +50,17 @@ int main(void) {
   'print-a-star-box': `#include <stdio.h>
 
 int main(void) {
-    for (int row = 0; row < 3; row++) {
-        printf("*****\\n");
-    }
+    printf("*****\\n");
+    printf("*****\\n");
+    printf("*****\\n");
     return 0;
 }`,
-  'greet-by-name': `#include <stdio.h>
+  'next-year-age': `#include <stdio.h>
 
 int main(void) {
-    char name[50];
-    scanf("%49s", name);
-    printf("Hello, %s!\\n", name);
+    int age;
+    scanf("%d", &age);
+    printf("Next year you will be %d.\\n", age + 1);
     return 0;
 }`,
   'print-character-twice': `#include <stdio.h>
@@ -95,19 +95,14 @@ int main(void) {
     printf("%.2f\\n", (a + b + c) / 3.0);
     return 0;
 }`,
-  'right-triangle-of-stars': `#include <stdio.h>
+  'rectangle-area-and-perimeter': `#include <stdio.h>
 
 int main(void) {
-    int n;
-    scanf("%d", &n);
+    int length, width;
+    scanf("%d %d", &length, &width);
 
-    for (int row = 1; row <= n; row++) {
-        for (int column = 0; column < row; column++) {
-            putchar('*');
-        }
-        putchar('\\n');
-    }
-
+    printf("Area: %d\\n", length * width);
+    printf("Perimeter: %d\\n", 2 * (length + width));
     return 0;
 }`,
   'seconds-to-hours-minutes-seconds': `#include <stdio.h>
@@ -159,17 +154,14 @@ int main(void) {
     printf("Total: %d\\n", total);
     return 0;
 }`,
-  'echo-a-full-line': `#include <stdio.h>
-#include <string.h>
+  'pencils-and-pens-total': `#include <stdio.h>
 
 int main(void) {
-    char line[200];
-    if (!fgets(line, sizeof line, stdin)) {
-        return 0;
-    }
+    int pencilPrice, pencils, penPrice, pens;
+    scanf("%d %d %d %d", &pencilPrice, &pencils, &penPrice, &pens);
 
-    line[strcspn(line, "\\r\\n")] = '\\0';
-    printf("<%s>\\n", line);
+    int total = pencilPrice * pencils + penPrice * pens;
+    printf("Total: %d\\n", total);
     return 0;
 }`,
   'add-minutes-to-time': `#include <stdio.h>
@@ -185,25 +177,17 @@ int main(void) {
     printf("%02d:%02d\\n", newHour, newMinute);
     return 0;
 }`,
-  'number-pyramid': `#include <stdio.h>
+  'reverse-three-digit-number': `#include <stdio.h>
 
 int main(void) {
     int n;
     scanf("%d", &n);
 
-    for (int row = 1; row <= n; row++) {
-        for (int space = 0; space < n - row; space++) {
-            putchar(' ');
-        }
-        for (int number = 1; number <= row; number++) {
-            printf("%d", number);
-        }
-        for (int number = row - 1; number >= 1; number--) {
-            printf("%d", number);
-        }
-        putchar('\\n');
-    }
+    int hundreds = n / 100;
+    int tens = n / 10 % 10;
+    int ones = n % 10;
 
+    printf("%d%d%d\\n", ones, tens, hundreds);
     return 0;
 }`,
   'coin-change-count': `#include <stdio.h>
@@ -212,17 +196,18 @@ int main(void) {
     int amount;
     scanf("%d", &amount);
 
-    int coins[] = {25, 10, 5, 1};
-    int totalCoins = 0;
+    int quarters = amount / 25;
+    amount = amount % 25;
+    int dimes = amount / 10;
+    amount = amount % 10;
+    int nickels = amount / 5;
+    int pennies = amount % 5;
 
-    for (int i = 0; i < 4; i++) {
-        int count = amount / coins[i];
-        amount %= coins[i];
-        totalCoins += count;
-        printf("%d: %d\\n", coins[i], count);
-    }
-
-    printf("Total: %d\\n", totalCoins);
+    printf("25: %d\\n", quarters);
+    printf("10: %d\\n", dimes);
+    printf("5: %d\\n", nickels);
+    printf("1: %d\\n", pennies);
+    printf("Total: %d\\n", quarters + dimes + nickels + pennies);
     return 0;
 }`,
 };
@@ -232,21 +217,21 @@ const hints = {
   'sum-of-two-integers': 'Read both values with `scanf`, then add the two variables.',
   'echo-an-integer': 'Read one integer into a variable, then print the label and value with `%d`.',
   'difference-of-two-numbers': 'Keep the input order: subtract the second value from the first.',
-  'print-a-star-box': 'Print the same five-star row three times; a short loop can repeat it.',
-  'greet-by-name': 'Store the word in a character array, then use `%s` in your greeting.',
+  'print-a-star-box': 'Use printf three times. Each call prints one row of five stars and then a new line.',
+  'next-year-age': 'Read the age with scanf, then print age + 1 inside the sentence.',
   'print-character-twice': 'Read one character with `%c` and pass it to two `%c` placeholders.',
   'product-of-three-numbers': 'Read three integers and multiply all three values together.',
   'reverse-two-numbers': 'Read both values, then print the second variable before the first.',
   'average-of-three-numbers': 'Add the values, divide by `3.0` to keep a fractional result, and format to two decimals.',
-  'right-triangle-of-stars': 'Use an outer loop for rows and an inner loop that prints as many stars as the row number.',
+  'rectangle-area-and-perimeter': 'Area is length times width. Perimeter is 2 times (length plus width).',
   'seconds-to-hours-minutes-seconds': 'Extract hours with division by 3600; use remainders to get the remaining minutes and seconds.',
   'sum-of-digits-of-three-digit-number': 'Use division and remainder: hundreds are `n / 100`, tens are `n / 10 % 10`, and ones are `n % 10`.',
   'ascii-code-of-character': 'A `char` can be printed as a number with `%d`; adding one gives the next ASCII character.',
   'print-simple-receipt': 'Read price and quantity, calculate their product, then print each labeled line in the requested order.',
-  'echo-a-full-line': '`fgets` reads spaces too. Remove its trailing newline before wrapping the text in angle brackets.',
+  'pencils-and-pens-total': 'Multiply each price by its count, then add the two amounts together.',
   'add-minutes-to-time': 'Convert the time to total minutes, add the offset, wrap with `% 1440`, then split into hours and minutes.',
-  'number-pyramid': 'For each row, print leading spaces, count upward from 1, then count back down to 1.',
-  'coin-change-count': 'Process coin values from largest to smallest. For each value, use division for its count and remainder for what is left.',
+  'reverse-three-digit-number': 'Get the hundreds with n / 100, the tens with n / 10 % 10 and the ones with n % 10. Then print ones, tens, hundreds.',
+  'coin-change-count': 'Take one coin at a time, largest first. Division tells how many fit, and the remainder (%) is what is left for the next coin.',
 };
 const solutionNotes = {
   'hello-world': 'Include `stdio.h` for `printf`. Print the exact requested text and a newline with `\\n`.',
@@ -254,21 +239,21 @@ const solutionNotes = {
   'sum-of-two-integers': 'Read both integers with `scanf`, add them, and print the sum followed by a newline.',
   'echo-an-integer': 'Read one integer into `n`, then use `%d` to insert it after the required label.',
   'difference-of-two-numbers': 'Read `a` and `b` in order. The requested result is `a - b`, not the reverse.',
-  'print-a-star-box': 'The loop repeats the same five-star row three times, printing a newline after each row.',
-  'greet-by-name': 'The character array stores the input word. `%s` prints it between the fixed greeting text.',
+  'print-a-star-box': 'Each printf call prints one row of five stars followed by a newline, so three calls make the three rows.',
+  'next-year-age': 'Adding 1 to the age gives next year, and %d puts that number inside the sentence.',
   'print-character-twice': 'The leading space in the `%c` scan format skips whitespace. Two `%c` placeholders print the character twice.',
   'product-of-three-numbers': 'Read all three integers and multiply them. The stated bounds keep the product within an `int`.',
   'reverse-two-numbers': 'Both inputs are read normally; the output format prints `b` first and `a` second.',
   'average-of-three-numbers': 'Adding the integers gives the numerator. Dividing by `3.0` performs floating-point division, and `%.2f` prints two decimal places.',
-  'right-triangle-of-stars': 'The outer loop selects each row. The inner loop prints one star per row number, then a newline ends that row.',
+  'rectangle-area-and-perimeter': 'Multiplying the two sides gives the area. Adding them and doubling gives the distance around the rectangle.',
   'seconds-to-hours-minutes-seconds': 'Integer division by 3600 gives hours. Remainders remove full hours and minutes to get each remaining part.',
   'sum-of-digits-of-three-digit-number': 'Integer division extracts the hundreds digit; `%` isolates the tens and ones digits. Add the three values.',
   'ascii-code-of-character': 'A character is promoted to an integer for `%d`. Adding one produces the next character for `%c`.',
   'print-simple-receipt': 'Multiply price by quantity for the total. Print all three lines with their exact labels and order.',
-  'echo-a-full-line': '`fgets` reads spaces and the newline. `strcspn` finds the line ending so it can be removed before printing.',
+  'pencils-and-pens-total': 'Each item costs price times count. Adding the two item totals gives the bill.',
   'add-minutes-to-time': 'Represent the time as minutes since midnight, add `k`, and wrap within a day using `% 1440`. Divide and take the remainder to format hours and minutes.',
-  'number-pyramid': 'Each row starts with its padding, then prints an ascending sequence and a descending sequence without repeating the peak.',
-  'coin-change-count': 'For each denomination, division gives how many coins fit. Keep the remainder for the next denomination and accumulate the total.',
+  'reverse-three-digit-number': 'Division and remainder pull the three digits apart. Printing them in the opposite order reverses the number, and keeps a leading zero if there is one.',
+  'coin-change-count': 'For each coin, division gives how many fit and the remainder carries on to the next smaller coin. Add the four counts for the total.',
 };
 
 export default [
@@ -298,12 +283,12 @@ export default [
   q('print-a-star-box', 'Print a Star Box', 'Easy',
     'Print a box of stars with 3 rows and 5 columns.\n\nInput\nNo input.\n\nOutput\nThree lines, each containing `*****`.',
     ['No input is given.'],
-    H + 'int main(void) { for (int i = 0; i < 3; i++) printf("*****\\n"); return 0; }', ['', '', '', '']),
-  q('greet-by-name', 'Greet by Name', 'Easy',
-    'Read a single word (a name without spaces) and print `Hello, NAME!`.\n\nHint: use `char name[50];` and `scanf("%s", name);`.\n\nInput\nOne word.\n\nOutput\nOne line: `Hello, ` followed by the name and `!`.',
-    ['The name has 1 to 40 letters and no spaces.'],
-    H + 'int main(void) { char name[50]; scanf("%49s", name); printf("Hello, %s!\\n", name); return 0; }',
-    ['Alice', 'Bob', 'X', 'Bartholomew', 'Zed']),
+    H + 'int main(void) { printf("*****\\n"); printf("*****\\n"); printf("*****\\n"); return 0; }', ['', '', '', '']),
+  q('next-year-age', 'Next Year Age', 'Easy',
+    'Read your age as an integer and print how old you will be next year.\n\nInput\nOne integer: the age.\n\nOutput\nOne line: `Next year you will be N.` where N is the age plus one.',
+    ['1 <= age <= 120'],
+    H + 'int main(void) { int a; scanf("%d", &a); printf("Next year you will be %d.\\n", a + 1); return 0; }',
+    ['12', '1', '99', '45', '20']),
   q('print-character-twice', 'Print a Character Twice', 'Easy',
     'Read one character and print it two times in a row on one line.\n\nHint: use `scanf(" %c", &ch);` (the space skips whitespace).\n\nInput\nOne character.\n\nOutput\nThe character repeated twice, e.g. `aa`.',
     ['The character is a letter or digit.'],
@@ -324,11 +309,11 @@ export default [
     ['-1000 <= a, b, c <= 1000'],
     H + 'int main(void) { int a, b, c; scanf("%d %d %d", &a, &b, &c); printf("%.2f\\n", (a + b + c) / 3.0); return 0; }',
     ['1 2 3', '1 1 2', '10 20 25', '0 0 0', '-1000 -1000 -999', '1000 1000 1000']),
-  q('right-triangle-of-stars', 'Right Triangle of Stars', 'Medium',
-    'Read `n` and print a right triangle of stars with `n` rows. Row `i` has `i` stars.\n\nInput\nOne integer n.\n\nOutput\nn lines; line i contains i stars and nothing else.',
-    ['1 <= n <= 20'],
-    H + 'int main(void) { int n; scanf("%d", &n); for (int i = 1; i <= n; i++) { for (int j = 0; j < i; j++) putchar(\'*\'); putchar(\'\\n\'); } return 0; }',
-    ['3', '5', '1', '20', '2']),
+  q('rectangle-area-and-perimeter', 'Area and Perimeter of a Rectangle', 'Medium',
+    'Read the length and width of a rectangle (two integers) and print its area and its perimeter.\n\nInput\nTwo integers: length and width.\n\nOutput\nTwo lines: `Area: A` and `Perimeter: P`.',
+    ['1 <= length, width <= 1000'],
+    H + 'int main(void) { int l, w; scanf("%d %d", &l, &w); printf("Area: %d\\nPerimeter: %d\\n", l * w, 2 * (l + w)); return 0; }',
+    ['3 5', '1 1', '1000 1000', '12 7', '50 2', '9 9']),
   q('seconds-to-hours-minutes-seconds', 'Seconds to Hours Minutes Seconds', 'Medium',
     'Convert a number of seconds into hours, minutes and seconds.\n\nHint: use `/` and `%`.\n\nInput\nOne integer s.\n\nOutput\nOne line: `H hours M minutes S seconds` using the numbers.',
     ['0 <= s <= 1000000'],
@@ -349,24 +334,24 @@ export default [
     ['1 <= price <= 10000', '1 <= quantity <= 1000'],
     H + 'int main(void) { int p, q; scanf("%d %d", &p, &q); printf("Price: %d\\nQuantity: %d\\nTotal: %d\\n", p, q, p * q); return 0; }',
     ['25 4', '1 1', '10000 1000', '99 7', '5 200']),
-  q('echo-a-full-line', 'Echo a Full Line', 'Medium',
-    'Read one whole line of text (it may contain spaces) and print it back inside angle brackets, like `<text>`.\n\nHint: `fgets(buf, size, stdin)` reads a line but keeps the newline; remove it before printing.\n\nInput\nOne line of text.\n\nOutput\nThe line wrapped in `<` and `>`.',
-    ['The line has 1 to 80 characters and ends with a newline.'],
-    H + '#include <string.h>\nint main(void) { char s[200]; if (!fgets(s, sizeof s, stdin)) return 0; s[strcspn(s, "\\r\\n")] = 0; printf("<%s>\\n", s); return 0; }',
-    ['hello world\n', 'C is great\n', 'a\n', 'one two  three\n', 'The quick brown fox jumps\n']),
+  q('pencils-and-pens-total', 'Pencils and Pens Total', 'Medium',
+    'A shop sells pencils and pens. Read the price and the number bought of pencils, then the price and the number bought of pens (four integers), and print the total bill.\n\nInput\nFour integers: pencil price, pencil count, pen price, pen count.\n\nOutput\nOne line: `Total: T`.',
+    ['1 <= price <= 1000', '0 <= count <= 100'],
+    H + 'int main(void) { int a, b, c, d; scanf("%d %d %d %d", &a, &b, &c, &d); printf("Total: %d\\n", a * b + c * d); return 0; }',
+    ['5 3 10 2', '1 1 1 1', '1000 100 1000 100', '7 0 12 4', '20 5 15 5', '3 9 8 6']),
   q('add-minutes-to-time', 'Add Minutes to a Time', 'Hard',
     'Given a time on a 24-hour clock and a number of minutes to add, print the new time. The time wraps around past midnight.\n\nHint: convert to total minutes, add, then use `%` with 1440 and print with `%02d`.\n\nInput\nThree integers: hour h, minute m, and minutes to add k.\n\nOutput\nThe new time as `HH:MM` with two digits each.',
     ['0 <= h <= 23', '0 <= m <= 59', '0 <= k <= 100000'],
     H + 'int main(void) { int h, m, k; scanf("%d %d %d", &h, &m, &k); int t = (h * 60 + m + k) % 1440; printf("%02d:%02d\\n", t / 60, t % 60); return 0; }',
     ['10 30 45', '23 59 1', '0 0 0', '12 0 1440', '5 7 100000', '9 5 55']),
-  q('number-pyramid', 'Number Pyramid', 'Hard',
-    'Read `n` and print a centered pyramid of numbers. Row `i` (starting at 1) has `n - i` leading spaces followed by the digits `1` to `i` and then back down to `1`, with no separators. For n = 3:\n`  1`\n` 121`\n`12321`\n\nInput\nOne integer n.\n\nOutput\nn lines forming the pyramid.',
-    ['1 <= n <= 9'],
-    H + 'int main(void) { int n; scanf("%d", &n); for (int i = 1; i <= n; i++) { for (int s = 0; s < n - i; s++) putchar(\' \'); for (int j = 1; j <= i; j++) printf("%d", j); for (int j = i - 1; j >= 1; j--) printf("%d", j); putchar(\'\\n\'); } return 0; }',
-    ['3', '4', '1', '9', '2']),
+  q('reverse-three-digit-number', 'Reverse a Three-Digit Number', 'Hard',
+    'Read a three-digit number and print its digits in reverse order. Keep every digit, so 120 becomes `021`.\n\nInput\nOne integer n.\n\nOutput\nThe three digits in reverse order, with no spaces.',
+    ['100 <= n <= 999'],
+    H + 'int main(void) { int n; scanf("%d", &n); printf("%d%d%d\\n", n % 10, n / 10 % 10, n / 100); return 0; }',
+    ['123', '100', '905', '999', '450', '370']),
   q('coin-change-count', 'Minimum Coins for Change', 'Hard',
     'You have unlimited coins of value 25, 10, 5 and 1. Given an amount, print how many coins of each kind the greedy method uses (largest coin first), and the total number of coins.\n\nInput\nOne integer amount.\n\nOutput\nFour lines: `25: a`, `10: b`, `5: c`, `1: d`, then a fifth line `Total: t`.',
     ['0 <= amount <= 100000'],
-    H + 'int main(void) { int a; scanf("%d", &a); int c[4] = {25, 10, 5, 1}, t = 0; for (int i = 0; i < 4; i++) { int k = a / c[i]; a %= c[i]; t += k; printf("%d: %d\\n", c[i], k); } printf("Total: %d\\n", t); return 0; }',
+    H + 'int main(void) { int a; scanf("%d", &a); int q = a / 25; a %= 25; int d = a / 10; a %= 10; int n = a / 5; int p = a % 5; printf("25: %d\\n10: %d\\n5: %d\\n1: %d\\nTotal: %d\\n", q, d, n, p, q + d + n + p); return 0; }',
     ['68', '99', '0', '1', '100000', '30']),
 ];

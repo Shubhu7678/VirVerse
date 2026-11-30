@@ -28,6 +28,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const AdminStudents = lazy(() => import('./pages/admin/Students'))
 const AdminStudentDetail = lazy(() => import('./pages/admin/StudentDetail'))
 const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
+const SharedProfile = lazy(() => import('./pages/SharedProfile'))
 const AdminLogs = lazy(() => import('./pages/admin/Logs'))
 const AdminEmails = lazy(() => import('./pages/admin/Emails'))
 const PythonGuideIndex = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideIndex })))
@@ -56,6 +57,7 @@ export default function App() {
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/s/:slug" element={<SharedProfile />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<GuestRoute />}>

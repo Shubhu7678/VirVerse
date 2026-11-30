@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import PlanBadge from '../components/PlanBadge'
+import ShareProfileDialog from '../components/ShareProfileDialog'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Camera, Settings as SettingsIcon } from 'lucide-react'
+import { ArrowRight, Camera, Settings as SettingsIcon, Share2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { fetchOverview } from '../api/tasks'
 import { fetchSubmissionActivity, fetchSubmissions } from '../api/execute'
@@ -183,6 +185,7 @@ function AccessCard({ unlocked, pro }) {
 
 export default function Profile() {
   const { user } = useAuth()
+  const [sharing, setSharingOpen] = useState(false)
   const learner = !user?.isAdmin
   const overview = useAsync(learner ? fetchOverview : () => Promise.resolve(null), learner ? 'overview' : 'profile-no-progress')
   const activityState = useAsync(fetchSubmissionActivity, 'profile-submission-activity')
@@ -211,6 +214,7 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      {sharing && <ShareProfileDialog onClose={() => setSharingOpen(false)} />}
       <section aria-label="Account" className={`overflow-hidden ${panel}`}>
         <div className="flex flex-col gap-6 p-5 sm:p-6 md:flex-row md:items-center">
           <div className="flex items-center gap-5">
@@ -251,6 +255,11 @@ export default function Profile() {
                 <Link to="/settings/photo" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2">
                   <Camera className="size-3.5" aria-hidden="true" /> Edit photo
                 </Link>
+              )}
+              {learner && !user?.isDemo && (
+                <button type="button" onClick={() => setSharingOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-fg bg-fg px-4 text-[13px] font-medium text-bg transition-opacity hover:opacity-90">
+                  <Share2 className="size-3.5" aria-hidden="true" /> {user?.shareSlug ? 'Share profile' : 'Share my profile'}
+                </button>
               )}
               <Link to="/settings" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-2">
                 <SettingsIcon className="size-3.5" aria-hidden="true" /> Settings
