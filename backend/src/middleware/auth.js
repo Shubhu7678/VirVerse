@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { COOKIE_NAME } from '../utils/token.js';
+import { reportError, setMonitoringUser } from '../config/monitoring.js';
 
 const ACTIVE_WRITE_INTERVAL_MS = 60 * 1000;
 
@@ -29,8 +30,11 @@ export default async function protect(req, res, next) {
     }
 
     req.user = user;
+    setMonitoringUser(user._id);
     next();
-  } catch {
+  } catch (err) {
+    // A bad or expired token is normal. Anything else (like the database being down) would otherwise look like a sign-out.
+    if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(err?.name)) reportError(err, { where: 'sign-in check' });
     res.status(401).json({ message: 'Invalid or expired session' });
   }
 }

@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { reportError } from '../utils/monitoring'
 
 // Keeps one broken page from blanking the whole app.
 export default class ErrorBoundary extends Component {
@@ -8,8 +9,9 @@ export default class ErrorBoundary extends Component {
     return { failed: true }
   }
 
-  componentDidCatch(error) {
+  componentDidCatch(error, info) {
     console.error(error)
+    reportError(error, { where: 'page crashed', componentStack: info?.componentStack?.slice(0, 600) })
   }
 
   render() {

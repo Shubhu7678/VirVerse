@@ -6,7 +6,7 @@ import { LoadingBlock, ErrorBlock, EmptyState } from '../../components/States'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const PAGE_SIZE = 10
-export const EMAIL_TYPE_LABEL = { 'signup-code': 'Sign-up code', 'password-reset': 'Forgot password', 'admin-reset': 'Admin reset', other: 'Other' }
+export const EMAIL_TYPE_LABEL = { 'signup-code': 'Sign-up code', 'password-reset': 'Forgot password', 'admin-reset': 'Admin reset', 'streak-reminder': 'Streak reminder', other: 'Other' }
 const STATUS_DOT = { sent: 'bg-success', failed: 'bg-danger', skipped: 'bg-warn' }
 const STATUS_LABEL = { sent: 'Sent', failed: 'Failed', skipped: 'Not set up' }
 const mono = 'font-mono tabular-nums'

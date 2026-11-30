@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './config/instrument.js';
 import { createServer } from 'node:http';
 import express from 'express';
 import cors from 'cors';
@@ -6,6 +7,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import connectDB from './config/db.js';
+import { attachExpressErrorHandler, flushMonitoring } from './config/monitoring.js';
 import authRoutes from './routes/authRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import guideRoutes from './routes/guideRoutes.js';
@@ -17,6 +19,7 @@ import webDevelopmentRoutes from './routes/webDevelopmentRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
+import reminderRoutes from './routes/reminderRoutes.js';
 import { attachInteractiveExecution } from './services/executor/interactiveSocket.js';
 
 const app = express();
@@ -41,13 +44,17 @@ app.use('/api/web-development', webDevelopmentRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/reminders', reminderRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 
+// Sentry sees the error first (server errors only), then we answer with a plain 500.
+attachExpressErrorHandler(app);
 // eslint-disable-next-line no-unused-vars
-app.use((err, _req, res, _next) => {
+app.use(async (err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ message: 'Something went wrong' });
+  await flushMonitoring(); // a serverless function can freeze right after the response
 });
 
 const port = process.env.PORT || 5001;

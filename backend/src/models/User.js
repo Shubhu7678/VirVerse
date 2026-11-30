@@ -2,6 +2,14 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { tierOf } from '../services/learningAccess.js';
 
+// Only brand-new learners who have not solved anything: older accounts and admins are never interrupted.
+const NEW_ACCOUNT_MS = 14 * 24 * 60 * 60 * 1000;
+function needsOnboarding(user) {
+  if (user.isDemo || user.platformRole || user.onboarding?.done) return false;
+  const created = user.createdAt ? new Date(user.createdAt).getTime() : Date.now();
+  return (user.points ?? 0) === 0 && Date.now() - created < NEW_ACCOUNT_MS;
+}
+
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 80 },
@@ -29,6 +37,14 @@ const userSchema = new mongoose.Schema(
     passwordChangedAt: { type: Date, default: null },
     // The unguessable token in the student's shareable profile link. Absent while sharing is off.
     shareSlug: { type: String, default: undefined, unique: true, sparse: true },
+    // The short first-run questions (language and daily goal). `done` is also set when they skip.
+    onboarding: {
+      type: new mongoose.Schema({ done: Boolean, language: String, dailyGoal: Number, completedAt: Date }, { _id: false }),
+      default: undefined,
+    },
+    // Streak reminder emails: on by default, turned off in Settings or with the unsubscribe link in the email.
+    streakReminders: { type: Boolean, default: true },
+    lastStreakReminderAt: { type: Date, default: null },
     // Refreshed at most once a minute while the student is using the app.
     lastActiveAt: { type: Date, default: null },
     // Set by an admin; the student can read the chat but not post until this moment passes.
@@ -73,6 +89,9 @@ userSchema.methods.toSafeObject = function () {
     unlockedLanguages: this.unlockedLanguages ?? [],
     proLanguages: this.proLanguages ?? [],
     shareSlug: this.shareSlug ?? null,
+    streakReminders: this.streakReminders !== false,
+    needsOnboarding: needsOnboarding(this),
+    onboarding: this.onboarding?.done ? { language: this.onboarding.language ?? null, dailyGoal: this.onboarding.dailyGoal ?? null } : null,
     tier: tierOf(this),
     points: this.points ?? 0,
     level: this.level ?? 1,

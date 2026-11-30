@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const EMAIL_TYPES = ['signup-code', 'password-reset', 'admin-reset', 'other'];
+export const EMAIL_TYPES = ['signup-code', 'password-reset', 'admin-reset', 'streak-reminder', 'other'];
 
 // One row per email the app tried to send, so an admin can see volume and failures.
 // The message body (which holds codes and links) is never stored.

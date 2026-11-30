@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import EmailLog from '../models/EmailLog.js';
+import { reportError } from '../config/monitoring.js';
 
 const configured = () => Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
 
@@ -41,6 +42,7 @@ export async function sendMail({ to, subject, text, type = 'other' }) {
     return { sent: true };
   } catch (err) {
     console.error('Could not send email:', err.message);
+    reportError(err, { where: 'sending an email', type });
     await record({ type, to, subject, status: 'failed', error: String(err.message).slice(0, 300) });
     return { sent: false };
   }

@@ -1,4 +1,6 @@
 import { setSharing } from '../controllers/shareController.js';
+import { completeOnboarding } from '../controllers/onboardingController.js';
+import { setNotifications } from '../controllers/reminderController.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { body } from 'express-validator';
@@ -68,6 +70,8 @@ const preferencesLimiter = rateLimit({
 router.get('/me', protect, me);
 router.put('/preferences', protect, preferencesLimiter, updatePreferences);
 router.put('/share', protect, preferencesLimiter, setSharing);
+router.post('/onboarding', protect, preferencesLimiter, completeOnboarding);
+router.put('/notifications', protect, preferencesLimiter, setNotifications);
 
 // Profile photos: ask for permission, report the upload, then switch between photos.
 const avatarLimiter = rateLimit({

@@ -8,6 +8,8 @@ export function ProtectedRoute() {
 
   if (loading) return <FullPageSpinner />
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
+  // A brand-new student answers two quick questions first, then lands on their first question.
+  if (user.needsOnboarding && location.pathname !== '/welcome') return <Navigate to="/welcome" replace />
   return <Outlet />
 }
 

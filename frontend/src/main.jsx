@@ -4,6 +4,9 @@ import './index.css'
 import App from './App.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { ToastProvider } from './components/ui/Toast.jsx'
+import { initMonitoring } from './utils/monitoring.js'
+
+initMonitoring()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

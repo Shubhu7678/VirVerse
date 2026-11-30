@@ -41,7 +41,7 @@ const verdictDot = {
 // Who is learning right now. Clicking it opens the community chat.
 function OnlineNow({ presence }) {
   if (!presence || presence.online < 1) return null
-  const shown = presence.people.slice(0, 4)
+  const shown = (presence.people ?? []).slice(0, 4)
   return (
     <Link to="/chat" className="inline-flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-line bg-surface pr-4 pl-2 text-[13px] text-fg-muted transition-colors hover:border-line-strong hover:text-fg" aria-label={`${presence.online} learners online now. Open the community chat`}>
       <span className="flex -space-x-2" aria-hidden="true">

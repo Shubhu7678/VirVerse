@@ -28,6 +28,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const AdminStudents = lazy(() => import('./pages/admin/Students'))
 const AdminStudentDetail = lazy(() => import('./pages/admin/StudentDetail'))
 const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
+const Welcome = lazy(() => import('./pages/Welcome'))
 const SharedProfile = lazy(() => import('./pages/SharedProfile'))
 const AdminLogs = lazy(() => import('./pages/admin/Logs'))
 const AdminEmails = lazy(() => import('./pages/admin/Emails'))
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/signup" element={<Signup />} />
           </Route>
           <Route element={<ProtectedRoute />}>
+            <Route path="/welcome" element={<Welcome />} />
             <Route element={<DashboardLayout />}>
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminStudents />} />

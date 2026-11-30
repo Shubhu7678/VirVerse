@@ -7,6 +7,8 @@ import { studentEditRules, handleValidation } from '../middleware/validate.js';
 const router = Router();
 router.use(protect, requireAdmin);
 
+// Throws on purpose so an admin can check that error monitoring is connected (it shows up in Sentry).
+router.post('/monitoring-test', () => { throw new Error('Monitoring test from the admin panel. Nothing is wrong.'); });
 router.get('/stats', stats);
 router.get('/analytics', analytics);
 router.get('/logs', listLogs);

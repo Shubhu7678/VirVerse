@@ -3,6 +3,7 @@ import { CircleCheck, Keyboard, Lightbulb } from 'lucide-react'
 import Spinner from '../Spinner'
 import Icon, { icons } from '../Icon'
 import { getHint } from '../../utils/diagnostics'
+import { explainCompilerOutput } from '../../utils/friendlyErrors'
 import Confetti from '../Confetti'
 
 const tabs = [
@@ -51,6 +52,31 @@ function Pre({ label, children, tone = 'text-fg' }) {
   )
 }
 
+// `code` in the explanation text is drawn as code.
+function Rich({ text }) {
+  return text.split(/(`[^`]+`)/g).map((part, i) => (part.startsWith('`') ? <code key={i} className="rounded bg-inset px-1 py-px font-mono text-[13px] text-fg">{part.slice(1, -1)}</code> : part))
+}
+
+/** The compiler's message in plain English, above the technical text. Nothing is shown when no rule fits. */
+function Explained({ output, title = 'What this means' }) {
+  const items = explainCompilerOutput(output)
+  if (!items.length) return null
+  return (
+    <div className="space-y-2.5 rounded-control border border-line bg-surface p-3" role="note">
+      <p className="flex items-center gap-2 text-xs font-medium text-fg-muted"><Lightbulb className="size-3.5" aria-hidden="true" /> {title}{items.length > 1 ? ' (start with the first one)' : ''}</p>
+      <ul className="space-y-2">
+        {items.map((item, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-sm text-fg">
+            {item.line != null && <span className="mt-px shrink-0 rounded-full border border-line bg-inset px-2 py-px font-mono text-[11px] text-fg-muted">Line {item.line}</span>}
+            <span className="min-w-0"><Rich text={item.text} /></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+const explainable = (output) => explainCompilerOutput(output).length > 0
+
 function Hint({ children }) {
   if (!children) return null
   return (
@@ -91,7 +117,9 @@ function OutputTab({ running, runError, result }) {
         {result.timeMs != null && <span className="text-xs text-fg-muted">{result.timeMs} ms</span>}
         {result.exitCode != null && <span className="text-xs text-fg-muted">exit code {result.exitCode}</span>}
       </div>
-      {failed && <Hint>{getHint(result)}</Hint>}
+      {result.status === 'Compilation Error' && <Explained output={result.compileOutput} />}
+      {result.status === 'Success' && result.compileOutput && <Explained output={result.compileOutput} title="Heads up" />}
+      {failed && !(result.status === 'Compilation Error' && explainable(result.compileOutput)) && <Hint>{getHint(result)}</Hint>}
       {result.compileOutput && (
         <Pre label={result.status === 'Compilation Error' ? 'Compiler errors' : 'Compiler warnings'} tone={result.status === 'Compilation Error' ? 'text-danger' : 'text-warn'}>
           {result.compileOutput}
@@ -129,7 +157,8 @@ function TestsTab({ submitting, submitError, submission }) {
       {submission.status === 'Accepted' && (
         <p className="anim-pop flex items-center gap-2 rounded-control bg-success-soft px-3 py-2 text-sm text-success"><CircleCheck className="size-4 shrink-0" aria-hidden="true" /> All test cases passed. Task completed.</p>
       )}
-      {submission.status !== 'Accepted' && <Hint>{getHint({ status: submission.status, compileOutput: submission.compileOutput })}</Hint>}
+      {submission.status === 'Compilation Error' && <Explained output={submission.compileOutput} />}
+      {submission.status !== 'Accepted' && !(submission.status === 'Compilation Error' && explainable(submission.compileOutput)) && <Hint>{getHint({ status: submission.status, compileOutput: submission.compileOutput })}</Hint>}
       {submission.compileOutput && (
         <Pre
           label={submission.status === 'Compilation Error' ? 'Compiler errors' : 'Compiler warnings'}
@@ -192,7 +221,10 @@ function TerminalTab({ run, events, sendInput }) {
       </div>
       <div ref={transcriptRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-6">
         {run.result?.status === 'Compilation Error' && run.result.compileOutput && (
-          <pre className="mb-3 whitespace-pre-wrap text-danger">{run.result.compileOutput}</pre>
+          <div className="mb-3 space-y-3 font-sans">
+            <Explained output={run.result.compileOutput} />
+            <pre className="whitespace-pre-wrap font-mono text-danger">{run.result.compileOutput}</pre>
+          </div>
         )}
         {events?.map((item, index) => (
           <span key={index} className={item.stream === 'stderr' ? 'whitespace-pre-wrap text-danger' : item.stream === 'stdin' ? 'whitespace-pre-wrap text-fg-subtle' : 'whitespace-pre-wrap text-fg'}>

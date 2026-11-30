@@ -1,3 +1,4 @@
+import { reportError } from '../config/monitoring.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
@@ -132,7 +133,7 @@ export async function login(req, res) {
 
   setAuthCookie(res, user._id);
   // The log must never slow down or break signing in.
-  logSignIn(user).catch((err) => console.error('Could not write sign-in log:', err.message));
+  logSignIn(user).catch((err) => { console.error('Could not write sign-in log:', err.message); reportError(err, { where: 'sign-in log' }); });
   res.json({ user: user.toSafeObject() });
 }
 
@@ -181,7 +182,7 @@ export async function googleLogin(req, res) {
   }
 
   setAuthCookie(res, user._id);
-  logSignIn(user).catch((err) => console.error('Could not write sign-in log:', err.message));
+  logSignIn(user).catch((err) => { console.error('Could not write sign-in log:', err.message); reportError(err, { where: 'sign-in log' }); });
   res.status(isNew ? 201 : 200).json({ user: user.toSafeObject(), isNew });
 }
 

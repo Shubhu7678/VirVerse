@@ -3,6 +3,7 @@ import api, { setUnauthorizedHandler } from '../api/client'
 import { purgeLegacyStorage } from '../utils/legacyStorage'
 import { clearAsyncCache } from '../hooks/useAsync'
 import { useToast } from '../components/ui/Toast'
+import { setMonitoringUser } from '../utils/monitoring'
 
 const AuthContext = createContext(null)
 
@@ -82,6 +83,10 @@ export function AuthProvider({ children }) {
     setUser(null)
     toast.success('Signed out successfully')
   }, [toast])
+
+  // Error reports say which account hit the problem (by id only), so a bug can be reproduced.
+  const userId = user?.id
+  useEffect(() => { setMonitoringUser(userId ?? null) }, [userId])
 
   // Replaces the signed-in person with a fresh copy from the server (e.g. after changing the profile photo).
   const applyUser = useCallback((next) => setUser(next), [])

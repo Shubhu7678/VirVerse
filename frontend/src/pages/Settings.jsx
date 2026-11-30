@@ -2,12 +2,14 @@ import { Navigate, NavLink, useParams } from 'react-router-dom'
 import AppearanceSection from './settings/AppearanceSection'
 import PhotoSection from './settings/PhotoSection'
 import AccountSection from './settings/AccountSection'
+import NotificationsSection from './settings/NotificationsSection'
 
 // To add a settings section: write a component in pages/settings/ and add one entry here.
 // The menu, the address (/settings/<id>) and the page heading all come from this list.
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', emoji: '🎨', hint: 'Themes and colours', title: 'Appearance', description: 'Make VirVerse look the way you like. Pick a theme or mix your own colours.', Component: AppearanceSection },
   { id: 'photo', label: 'Profile photo', emoji: '🖼️', hint: 'Your picture', title: 'Profile photo', description: 'Add a picture so other students can recognise you.', Component: PhotoSection },
+  { id: 'notifications', label: 'Notifications', emoji: '🔔', hint: 'Email reminders', title: 'Notifications', description: 'Choose which emails VirVerse sends you.', Component: NotificationsSection },
   { id: 'account', label: 'Account', emoji: '👤', hint: 'Your details', title: 'Account', description: 'The details of the account you are signed in with.', Component: AccountSection },
 ]
 
