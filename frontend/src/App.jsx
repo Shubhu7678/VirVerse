@@ -10,6 +10,8 @@ import Tasks from './pages/Tasks'
 import Topics from './pages/Topics'
 import TopicDetail from './pages/TopicDetail'
 import Leaderboard from './pages/Leaderboard'
+import PracticeZone from './pages/PracticeZone'
+import PracticeSection from './pages/PracticeSection'
 import PublicProfile from './pages/PublicProfile'
 import Chat from './pages/Chat'
 import Settings from './pages/Settings'
@@ -125,6 +127,12 @@ export default function App() {
               <Route path="/web-development/html-basics/:taskId" element={<Suspense fallback={<LoadingBlock label="Opening HTML lesson…" />}><WebDevelopment /></Suspense>} />
               <Route path="/topics/:category" element={<TopicDetail />} />
               <Route path="/practice" element={<Tasks view="all" />} />
+              <Route path="/javascript/quiz-zone" element={<PracticeZone language="javascript" />} />
+              <Route path="/javascript/quiz-zone/:section" element={<PracticeSection language="javascript" />} />
+              <Route path="/python/quiz-zone" element={<PracticeZone language="python" />} />
+              <Route path="/python/quiz-zone/:section" element={<PracticeSection language="python" />} />
+              <Route path="/quiz-zone" element={<PracticeZone />} />
+              <Route path="/quiz-zone/:section" element={<PracticeSection />} />
               <Route
                 path="/tasks/:slug"
                 element={

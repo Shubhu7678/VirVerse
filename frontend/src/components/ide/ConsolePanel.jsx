@@ -131,7 +131,7 @@ function OutputTab({ running, runError, result }) {
   )
 }
 
-function TestsTab({ submitting, submitError, submission }) {
+function TestsTab({ submitting, submitError, submission, rewardCard }) {
   if (submitting) {
     return (
       <div className="flex items-center gap-2 text-sm text-fg-muted">
@@ -154,9 +154,9 @@ function TestsTab({ submitting, submitError, submission }) {
           </span>
         )}
       </div>
-      {submission.status === 'Accepted' && (
+      {submission.status === 'Accepted' && (rewardCard ?? (
         <p className="anim-pop flex items-center gap-2 rounded-control bg-success-soft px-3 py-2 text-sm text-success"><CircleCheck className="size-4 shrink-0" aria-hidden="true" /> All test cases passed. Task completed.</p>
-      )}
+      ))}
       {submission.status === 'Compilation Error' && <Explained output={submission.compileOutput} />}
       {submission.status !== 'Accepted' && !(submission.status === 'Compilation Error' && explainable(submission.compileOutput)) && <Hint>{getHint({ status: submission.status, compileOutput: submission.compileOutput })}</Hint>}
       {submission.compileOutput && (
@@ -267,7 +267,7 @@ function TerminalTab({ run, events, sendInput }) {
 }
 
 export default function ConsolePanel({
-  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false, inputNotice = '', help = null,
+  tab, setTab, stdin, setStdin, run, test, showTests = true, interactive = false, sendInput, onClear, clearDisabled = false, inputNotice = '', help = null, rewardCard = null,
 }) {
   const stdinRef = useRef(null)
   // When a run was held back because the program reads input, put the cursor in the box.
@@ -338,7 +338,7 @@ export default function ConsolePanel({
         )}
         {(tab === 'output' || (tab === 'tests' && showTests)) && help}
         {tab === 'output' && <OutputTab {...run} />}
-        {tab === 'tests' && showTests && <TestsTab {...test} />}
+        {tab === 'tests' && showTests && <TestsTab {...test} rewardCard={rewardCard} />}
       </div>
     </div>
   )

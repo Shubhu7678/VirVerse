@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, Lock, Search, SquareTerminal, ListChecks } from 'lucide-react'
+import { ArrowRight, BookOpen, Lock, Search, SquareTerminal, ListChecks, Target } from 'lucide-react'
 import { fetchTaskSummary } from '../api/tasks'
 import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../components/States'
@@ -56,6 +56,7 @@ export default function Topics({ language = 'c' }) {
 
   const shortcuts = [
     ...(language === 'python' ? [{ label: 'Beginner guide', hint: 'Short lessons for first-timers', to: '/python/guide', icon: BookOpen }] : []),
+    { label: 'Quiz zone', hint: language === 'c' ? '320 quick quiz questions' : '200 quick quiz questions', to: `${base}/quiz-zone`, icon: Target },
     { label: 'Practice problems', hint: 'Every question in one list', to: `${base}/practice`, icon: ListChecks },
     { label: 'Playground', hint: 'Try code without a question', to: `${base}/playground`, icon: SquareTerminal },
   ]

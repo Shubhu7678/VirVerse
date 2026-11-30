@@ -22,3 +22,5 @@ export const fetchTopicTasks = (language = 'c', category) =>
 export const fetchOverview = () => api.get('/tasks/overview').then((r) => r.data)
 export const fetchTask = (slug) => api.get(`/tasks/${slug}`).then((r) => r.data.task)
 export const fetchTaskSolution = (slug) => api.get(`/tasks/${slug}/solution`).then((r) => r.data)
+// Questions to try after this one: [{ slug, title, difficulty, category, language, reason }].
+export const fetchSimilarTasks = (slug) => api.get(`/tasks/${slug}/similar`).then((r) => r.data.recommendations)

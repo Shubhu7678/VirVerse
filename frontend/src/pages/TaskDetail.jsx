@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { fetchTask } from '../api/tasks'
 import { runCode, submitSolution } from '../api/execute'
 import { needsInput } from '../utils/inputDetection'
@@ -9,7 +9,6 @@ import { useTheme } from '../context/ThemeContext'
 import { EditorSkeleton, ErrorBlock } from '../components/States'
 import Icon, { icons } from '../components/Icon'
 import Button from '../components/Button'
-import ProgressBar from '../components/ProgressBar'
 import Select from '../components/ui/Select'
 import { useToast } from '../components/ui/Toast'
 import { Check, ChevronRight, Copy, Minus, Play, Plus, RotateCcw, WrapText } from 'lucide-react'
@@ -17,10 +16,13 @@ import ProblemPanel from '../components/ide/ProblemPanel'
 import CodeEditor from '../components/ide/CodeEditor'
 import ConsolePanel from '../components/ide/ConsolePanel'
 import StuckHelp from '../components/ide/StuckHelp'
+import NextStep from '../components/ide/NextStep'
+import QuestionProgress from '../components/ide/QuestionProgress'
+import RewardCard from '../components/ide/RewardCard'
 import { openChatGpt } from '../utils/askChatGpt'
 import ResizeHandle from '../components/ide/ResizeHandle'
 import { rememberTask } from '../utils/lastTask'
-import { taskPath, topicPath } from '../utils/languageRoutes'
+import { topicPath } from '../utils/languageRoutes'
 import ConfirmModal from '../components/ConfirmModal'
 import { useAuth } from '../context/AuthContext'
 
@@ -30,6 +32,17 @@ const editorThemeKey = 'virvese:python-editor-theme'
 const editorLigaturesKey = 'virvese:editor-ligatures'
 const editorThemeOptions = ['app', 'virverse-vscode-dark', 'virverse-one-dark', 'virverse-dracula']
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
+
+// Small badges for the moment: what the student just did on this question.
+function earnedBadges({ fails, attempt, firstSubmit, reward }) {
+  const wasCompileError = attempt && (attempt.kind === 'run' ? attempt.run?.status : attempt.submission?.status) === 'Compilation Error'
+  const list = []
+  if (reward && reward.totalPoints === reward.points) list.push({ emoji: '🎓', text: 'First solve ever!' })
+  if (fails === 0 && firstSubmit) list.push({ emoji: '⚡', text: 'First try!' })
+  if (fails > 0 && wasCompileError) list.push({ emoji: '🐛', text: 'Bug squashed' })
+  if (fails >= 3) list.push({ emoji: '💪', text: 'You did not give up' })
+  return list.slice(0, 3)
+}
 
 function Workspace({ task, assignmentId }) {
   // Drafts are kept per task so code survives tab switches and page reloads.
@@ -55,7 +68,6 @@ function Workspace({ task, assignmentId }) {
   const [copied, setCopied] = useState(false)
   const { show } = useToast()
   const setToast = (message, tone) => show(message, { tone })
-  const navigate = useNavigate()
 
   useEffect(() => rememberTask(user.id, task.slug, task.title), [user.id, task.slug, task.title])
 
@@ -120,6 +132,12 @@ function Workspace({ task, assignmentId }) {
   const [status, setStatus] = useState(task.status)
   // Failed tries in a row on this question, and the latest one, so a stuck student can ask ChatGPT for help.
   const [stuck, setStuck] = useState({ fails: 0, attempt: null })
+  // The code that was accepted. While the code is unchanged, Submit gives way to "Next question".
+  // How many times they submitted on this visit. It refreshes the progress in the header and tells "first try" from the rest.
+  const [submits, setSubmits] = useState(0)
+  // Badges for what they just did, shown with the reward after a correct answer.
+  const [badges, setBadges] = useState([])
+  const [solvedCode, setSolvedCode] = useState(() => (task.status === 'completed' ? code : null))
   const busyRef = useRef(false)
 
   const [split, setSplit] = useState(0.34)
@@ -128,6 +146,7 @@ function Workspace({ task, assignmentId }) {
   const rightRef = useRef(null)
 
   const busy = run.running || test.submitting
+  const showNext = status === 'completed' && solvedCode === code
 
   const updateCode = (value) => {
     setCode(value)
@@ -168,6 +187,7 @@ function Workspace({ task, assignmentId }) {
     busyRef.current = true
     setTab('tests')
     setTest({ submitting: true, submitError: '', submission: null })
+    setSubmits((n) => n + 1)
     try {
       const submission = await submitSolution({ taskSlug: task.slug, code, assignmentId })
       setTest({ submitting: false, submitError: '', submission })
@@ -182,6 +202,8 @@ function Workspace({ task, assignmentId }) {
           setToast(`Solved “${task.title}”. Your progress has been updated.`, 'success')
         }
         setStatus('completed')
+        setSolvedCode(code)
+        setBadges(earnedBadges({ fails: stuck.fails, attempt: stuck.attempt, firstSubmit: submits === 0, reward: submission.reward }))
       }
       else setStatus((s) => (s === 'completed' ? s : 'attempted'))
     } catch (err) {
@@ -191,7 +213,6 @@ function Workspace({ task, assignmentId }) {
     }
   }
 
-  const statusLabel = status === 'completed' ? 'Completed' : status === 'attempted' ? 'In progress' : 'Ready to solve'
   const fileExtension = task.language === 'javascript' ? 'js' : task.language === 'python' ? 'py' : 'c'
 
   return (
@@ -208,13 +229,7 @@ function Workspace({ task, assignmentId }) {
           <ChevronRight className="hidden size-3.5 text-fg-subtle sm:block" aria-hidden="true" />
           <strong className="truncate font-medium text-fg">{task.title}</strong>
         </nav>
-        <div className="w-full sm:w-56">
-          <div className="mb-1 flex justify-between text-xs text-fg-muted">
-            <span>Question {String(task.questionOrder || 1).padStart(2, '0')}</span>
-            <span>{statusLabel}</span>
-          </div>
-          <ProgressBar percent={status === 'completed' ? 100 : 0} label="Question completion" />
-        </div>
+        <QuestionProgress task={task} status={status} refresh={submits} />
       </header>
 
       <div role="tablist" aria-label="Question view" className="sticky top-14 z-20 flex gap-2 border-b border-line bg-surface px-4 py-2 lg:hidden">
@@ -320,16 +335,15 @@ function Workspace({ task, assignmentId }) {
 
           <div data-tour="ide-actions" className="flex flex-wrap items-center justify-between gap-3 border-y border-line bg-surface px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false}>
+              <Button type="button" variant={showNext ? 'secondary' : 'primary'} onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false}>
                 {!run.running && <Play className="size-4" aria-hidden="true" />}
                 {run.running ? 'Running…' : 'Run code'}
               </Button>
-              <Button type="button" variant="secondary" onClick={handleSubmit} disabled={busy} fullWidth={false}>
-                {test.submitting ? 'Submitting…' : 'Submit'}
-              </Button>
-              {status === 'completed' && task.nextSlug && (
-                <Button type="button" variant="ghost" onClick={() => navigate(taskPath(task.language, task.nextSlug))} fullWidth={false}>
-                  Next question <Icon d={icons.arrow} className="size-4" />
+              {showNext ? (
+                <NextStep task={task} nextSlug={task.nextSlug} />
+              ) : (
+                <Button type="button" variant="secondary" onClick={handleSubmit} disabled={busy} fullWidth={false}>
+                  {test.submitting ? 'Submitting…' : 'Submit'}
                 </Button>
               )}
             </div>
@@ -343,7 +357,7 @@ function Workspace({ task, assignmentId }) {
           />
 
           <div data-tour="ide-console" className="min-h-30 flex-none basis-(--console) [&>div]:h-full [&>div]:min-h-0">
-            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />} />
+            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />} rewardCard={test.submission?.status === 'Accepted' ? <RewardCard submission={test.submission} badges={badges} /> : null} />
           </div>
         </section>
       </div>

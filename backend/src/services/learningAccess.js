@@ -7,6 +7,9 @@
 export const LANGUAGES = ['c', 'javascript', 'python'];
 export const FREE_QUESTION_LIMIT = 10;
 export const PRO_QUESTION_LIMIT = 50;
+// Quiz Zone (quiz) questions: free students get the first section, Pro gets the first five, Pro Plus gets them all.
+export const PRACTICE_FREE_LIMIT = 20;
+export const PRACTICE_PRO_LIMIT = 100;
 export const LEVELS = ['free', 'pro', 'full'];
 
 export const FIRST_CATEGORY = { c: 'basics', javascript: 'js-basics', python: 'python-basics' };
@@ -54,4 +57,10 @@ export function canAccessTask(user, task, proCutoff = 0) {
   if (isFreeTask(task)) return true;
   if (hasLanguageLearningAccess(user, task.language ?? 'c')) return true;
   return proCutoff > 0 && task.order <= proCutoff;
+}
+
+/** How many Quiz Zone questions (counted in course order) a student can open in a language. */
+export function practiceLimit(user, language) {
+  if (hasLanguageLearningAccess(user, language)) return Infinity;
+  return hasProPlan(user, language) ? PRACTICE_PRO_LIMIT : PRACTICE_FREE_LIMIT;
 }

@@ -20,6 +20,7 @@ import chatRoutes from './routes/chatRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
+import practiceRoutes from './routes/practiceRoutes.js';
 import { attachInteractiveExecution } from './services/executor/interactiveSocket.js';
 
 const app = express();
@@ -45,6 +46,7 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/reminders', reminderRoutes);
+app.use('/api/practice', practiceRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 

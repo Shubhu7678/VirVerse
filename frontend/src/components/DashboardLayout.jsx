@@ -30,6 +30,7 @@ const adminNav = [
 // JavaScript and Python are namespaced under their own prefix.
 const trackChildren = (base, playgroundLabel) => [
   { label: 'Topics', to: base, end: true },
+  { label: 'Quiz zone', to: `${base}/quiz-zone` },
   { label: 'Practice problems', to: `${base}/practice` },
   { label: playgroundLabel, to: `${base}/playground` },
   { label: 'Completed', to: `${base}/completed` },
@@ -41,10 +42,11 @@ const sections = [
     id: 'c',
     label: 'C programming',
     icon: icons.code,
-    match: (p) => p === '/tasks' || p.startsWith('/topics/') || p === '/practice' || p === '/playground',
+    match: (p) => p === '/tasks' || p.startsWith('/topics/') || p === '/practice' || p.startsWith('/quiz-zone') || p === '/playground',
     // The C track keeps its original un-namespaced routes; Completed is a top-level item.
     children: [
       { label: 'Topics', to: '/tasks', end: true },
+      { label: 'Quiz zone', to: '/quiz-zone' },
       { label: 'Practice problems', to: '/practice' },
       { label: 'C playground', to: '/playground' },
     ],

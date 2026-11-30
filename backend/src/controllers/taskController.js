@@ -6,6 +6,7 @@ import { PYTHON_CATEGORIES } from '../config/pythonCategories.js';
 import { guideForQuestion } from '../data/guides/index.js';
 import { canAccessTask, hasLanguageLearningAccess, FIRST_CATEGORY, FREE_QUESTION_LIMIT } from '../services/learningAccess.js';
 import { proCutoff } from '../services/proCutoff.js';
+import { recommend } from '../services/recommendations.js';
 
 // Maps task id -> { status: 'completed' | 'attempted', lastAt } for the given user.
 // A task counts as completed once it has at least one Accepted submission (counted once).
@@ -285,4 +286,32 @@ export async function getTaskSolution(req, res) {
     return res.json({ solution: task.solution, notes: task.solutionNotes });
   }
   res.json({ solution: task.solution, notes: task.solutionNotes });
+}
+
+// Questions to try after this one: the same topic and level, a little harder, or the next topic.
+// Only ones the student can open and has not solved yet.
+export async function similarTasks(req, res) {
+  const task = await Task.findOne({ slug: req.params.slug }).select('slug title category difficulty order questionOrder language').lean();
+  if (!task) return res.status(404).json({ message: 'Task not found' });
+  const language = task.language ?? 'c';
+  const cutoff = await proCutoff(req.user, language);
+  if (!canAccessTask(req.user, task, cutoff)) return res.status(403).json({ message: 'This topic is locked.', code: 'ACCESS_LOCKED' });
+
+  const languageFilter = language === 'c' ? { $or: [{ language: 'c' }, { language: { $exists: false } }] } : { language };
+  const fields = 'slug title category difficulty order questionOrder language';
+  // The rest of this topic, plus the questions that follow it (which reach into the next topic).
+  const [sameTopic, following, solvedIds] = await Promise.all([
+    Task.find({ ...languageFilter, category: task.category }).select(fields).lean(),
+    Task.find({ ...languageFilter, order: { $gt: task.order } }).sort({ order: 1 }).limit(30).select(fields).lean(),
+    Submission.distinct('task', { user: req.user._id, status: 'Accepted' }),
+  ]);
+  const seen = new Set();
+  const candidates = [...sameTopic, ...following].filter((t) => !seen.has(String(t._id)) && seen.add(String(t._id)));
+  const recommendations = recommend({
+    task,
+    candidates,
+    solved: new Set(solvedIds.map(String)),
+    canOpen: (candidate) => canAccessTask(req.user, { ...candidate, language }, cutoff),
+  });
+  res.json({ recommendations });
 }
