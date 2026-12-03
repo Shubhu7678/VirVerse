@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { Check, CircleCheck } from 'lucide-react'
 import { fetchSubmissionActivity } from '../../api/execute'
 import useAsync from '../../hooks/useAsync'
 import { getStreak } from '../../utils/streak'
@@ -40,55 +40,82 @@ function LevelBar({ reward }) {
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between text-xs text-fg-muted">
-        <span>Level <span className="font-mono tabular-nums text-fg">{level}</span>{reward.levelUp && level === reward.level && <span className="ml-2 font-medium text-fg">Level up! 🎉</span>}</span>
-        <span className="font-mono tabular-nums">{reward.totalPoints % 100} / 100 pts</span>
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-xs text-fg-muted">
+        <span>
+          <span className="font-medium text-fg">Level {level}</span>
+          {reward.levelUp && level === reward.level && <span className="ml-2 font-medium text-success">Level up!</span>}
+        </span>
+        <span className="tabular-nums">{100 - after} pts to level {reward.level + 1}</span>
       </div>
-      <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={width} aria-label="Progress to the next level" className="h-2.5 overflow-hidden rounded-full bg-inset">
-        <div className="h-full rounded-full bg-fg transition-[width] duration-[900ms] ease-out" style={{ width: `${width}%` }} />
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={width} aria-label="Progress to the next level" className="h-1.5 overflow-hidden rounded-full bg-inset">
+        <div className="h-full rounded-full bg-success transition-[width] duration-[900ms] ease-out" style={{ width: `${width}%` }} />
       </div>
     </div>
   )
 }
 
+function Pill({ emoji, children }) {
+  return (
+    <li className="anim-pop inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg">
+      <span aria-hidden="true">{emoji}</span>{children}
+    </li>
+  )
+}
+
 /**
- * Shown in the Test Results tab when an answer is accepted: points counting up, the level bar filling, the streak,
- * and a badge or two for what the student just did. `badges` is [{ emoji, text }].
+ * Shown in the Test Results tab when an answer is accepted: one headline, the points counting up, the level bar
+ * filling, and the streak and badges in one row. `badges` is [{ emoji, text }].
  */
 export default function RewardCard({ submission, badges = [] }) {
   const reward = submission.reward
   const points = useCountUp(reward?.points ?? 0)
   const activity = useAsync(fetchSubmissionActivity, `reward-activity-${submission.id}`)
   const streak = activity.data ? getStreak(activity.data.asOf, activity.data.activity) : null
+  const tests = `All ${submission.totalCount} test ${submission.totalCount === 1 ? 'case' : 'cases'} passed`
 
   if (!reward) {
     // Solved before: no new points, just a pat on the back.
     return (
-      <p className="anim-pop flex items-center gap-2 rounded-control bg-success-soft px-3 py-2 text-sm text-success"><CircleCheck className="size-4 shrink-0" aria-hidden="true" /> All test cases passed. You already solved this one, nice work.</p>
+      <section aria-label="Solved" className="anim-pop flex items-center gap-3 rounded-2xl border border-success/30 bg-success-soft px-4 py-3">
+        <CircleCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
+        <div>
+          <p className="text-sm font-semibold text-fg">Solved again</p>
+          <p className="text-xs text-fg-muted">{tests}. You already earned the points for this one.</p>
+        </div>
+      </section>
     )
   }
 
+  const pills = [
+    ...(streak?.current > 0 ? [{ emoji: '🔥', text: streak.current === 1 ? 'Streak started' : `${streak.current}-day streak` }] : []),
+    ...badges,
+  ]
+
   return (
-    <section aria-label="Your reward" className="anim-pop space-y-4 rounded-2xl border border-success/40 bg-success-soft p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="flex items-center gap-2 text-sm font-medium text-success"><CircleCheck className="size-4 shrink-0" aria-hidden="true" /> All test cases passed. Question solved!</p>
-          <p className="mt-1 font-mono text-4xl font-semibold tracking-tight text-fg tabular-nums" aria-label={`${reward.points} points earned`}>+{points}<span className="ml-1.5 font-sans text-sm font-normal tracking-normal text-fg-muted">points</span></p>
+    <section aria-label="Your reward" className="anim-pop overflow-hidden rounded-2xl border border-success/30 bg-success-soft">
+      <div className="flex items-center justify-between gap-4 p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-success text-white">
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-base font-semibold text-fg">Solved!</p>
+            <p className="text-xs text-fg-muted">{tests}</p>
+          </div>
         </div>
-        {streak?.current > 0 && (
-          <p className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-fg">
-            <span aria-hidden="true">🔥</span> {streak.current === 1 ? 'Streak started!' : `Day ${streak.current} streak`}
-          </p>
+        <p className="shrink-0 text-right" aria-label={`${reward.points} points earned`}>
+          <span className="font-mono text-3xl font-semibold tracking-tight text-success tabular-nums">+{points}</span>
+          <span className="block text-xs text-fg-muted">points</span>
+        </p>
+      </div>
+      <div className="space-y-3 border-t border-success/20 bg-surface/40 p-4">
+        <LevelBar reward={reward} />
+        {pills.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label="What you earned">
+            {pills.map((p) => <Pill key={p.text} emoji={p.emoji}>{p.text}</Pill>)}
+          </ul>
         )}
       </div>
-      <LevelBar reward={reward} />
-      {badges.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Badges you earned">
-          {badges.map((b) => (
-            <li key={b.text} className="anim-pop inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-[13px] font-medium text-fg"><span aria-hidden="true">{b.emoji}</span>{b.text}</li>
-          ))}
-        </ul>
-      )}
     </section>
   )
 }

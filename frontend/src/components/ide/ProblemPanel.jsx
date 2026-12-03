@@ -75,7 +75,7 @@ function WorkedSolution({ solution, language }) {
 }
 
 // Renders `inline code` segments from the plain-text description.
-function Description({ text }) {
+export function Description({ text }) {
   return text.split('\n').map((line, i) => (
     <p key={i} className={line ? 'mb-3 text-fg' : ''}>
       {line.split(/(`[^`]+`)/g).map((part, j) =>

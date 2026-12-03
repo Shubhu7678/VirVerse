@@ -121,8 +121,8 @@ export function PythonGuideIndex() {
   const isOpen = (g) => query.trim() !== '' || (toggled[g.name] ?? g.lessons.some((l) => l.slug === next?.slug))
 
   const shortcuts = [
-    { label: 'Python topics', hint: 'Follow the learning roadmap', to: '/python', icon: LayoutList },
-    { label: 'Practice problems', hint: 'Every question in one list', to: '/python/practice', icon: ListChecks },
+    { label: 'Learn Python', hint: 'Follow the step-by-step path', to: '/python', icon: LayoutList },
+    { label: 'Quiz zone', hint: 'Quick questions to test yourself', to: '/python/quiz-zone', icon: ListChecks },
     { label: 'Python playground', hint: 'Try code without a question', to: '/python/playground', icon: SquareTerminal },
   ]
 

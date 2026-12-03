@@ -19,6 +19,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // The backend only accepts the live terminal from CLIENT_URL (localhost:5173). Fail loudly if the port is
+    // taken, instead of quietly moving to 5174 where the terminal cannot connect.
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:5001',

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, Keyboard, Lightbulb } from 'lucide-react'
+import { Check, CircleCheck, Info, Keyboard, Lightbulb, SquareTerminal, Trash2 } from 'lucide-react'
 import Spinner from '../Spinner'
-import Icon, { icons } from '../Icon'
 import { getHint } from '../../utils/diagnostics'
 import { explainCompilerOutput } from '../../utils/friendlyErrors'
 import Confetti from '../Confetti'
@@ -97,7 +96,7 @@ function SlowHint() {
   return slow ? <p className="mt-2 text-xs text-fg-subtle">Taking longer than usual. An infinite loop can cause this; runs stop after a minute.</p> : null
 }
 
-function OutputTab({ running, runError, result }) {
+function OutputTab({ running, runError, result, help }) {
   if (running) {
     return (
       <div className="flex items-center gap-2 text-sm text-fg-muted">
@@ -117,6 +116,7 @@ function OutputTab({ running, runError, result }) {
         {result.timeMs != null && <span className="text-xs text-fg-muted">{result.timeMs} ms</span>}
         {result.exitCode != null && <span className="text-xs text-fg-muted">exit code {result.exitCode}</span>}
       </div>
+      {help}
       {result.status === 'Compilation Error' && <Explained output={result.compileOutput} />}
       {result.status === 'Success' && result.compileOutput && <Explained output={result.compileOutput} title="Heads up" />}
       {failed && !(result.status === 'Compilation Error' && explainable(result.compileOutput)) && <Hint>{getHint(result)}</Hint>}
@@ -131,7 +131,7 @@ function OutputTab({ running, runError, result }) {
   )
 }
 
-function TestsTab({ submitting, submitError, submission, rewardCard }) {
+function TestsTab({ submitting, submitError, submission, rewardCard, help }) {
   if (submitting) {
     return (
       <div className="flex items-center gap-2 text-sm text-fg-muted">
@@ -143,17 +143,22 @@ function TestsTab({ submitting, submitError, submission, rewardCard }) {
   if (submitError) return <p role="alert" className="text-sm text-danger">{submitError}</p>
   if (!submission) return <p className="text-sm text-fg-muted">Click “Submit” to check your solution against all test cases.</p>
 
+  const accepted = submission.status === 'Accepted'
   return (
     <div className="anim-fade-up relative space-y-3">
-      {submission.status === 'Accepted' && <Confetti />}
-      <div className="flex flex-wrap items-center gap-3">
-        <Verdict label={submission.status} />
-        {submission.status !== 'Compilation Error' && (
-          <span className="text-sm text-fg-muted">
-            {submission.passedCount}/{submission.totalCount} test cases passed
-          </span>
-        )}
-      </div>
+      {accepted && <Confetti />}
+      {/* When it is accepted the reward card is the headline, so the verdict is not repeated above it. */}
+      {!accepted && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Verdict label={submission.status} />
+          {submission.status !== 'Compilation Error' && (
+            <span className="text-sm text-fg-muted">
+              {submission.passedCount}/{submission.totalCount} test cases passed
+            </span>
+          )}
+        </div>
+      )}
+      {submission.status !== 'Accepted' && help}
       {submission.status === 'Accepted' && (rewardCard ?? (
         <p className="anim-pop flex items-center gap-2 rounded-control bg-success-soft px-3 py-2 text-sm text-success"><CircleCheck className="size-4 shrink-0" aria-hidden="true" /> All test cases passed. Task completed.</p>
       ))}
@@ -168,8 +173,38 @@ function TestsTab({ submitting, submitError, submission, rewardCard }) {
         </Pre>
       )}
 
+      {accepted ? <PassedTests results={submission.results} /> : <TestList results={submission.results} />}
+    </div>
+  )
+}
+
+/** Every case passed: one compact row of ticks, with the full list a click away. */
+function PassedTests({ results }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="rounded-control border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+        <ul className="flex flex-wrap gap-1.5" aria-label="Test cases">
+          {results.map((r) => (
+            <li key={r.index} className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
+              <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+              Case {r.index}{r.hidden && <span className="font-normal opacity-70"> · hidden</span>}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-xs font-medium text-fg-muted hover:text-fg">
+          {open ? 'Hide details' : 'Show details'}
+        </button>
+      </div>
+      {open && <div className="border-t border-line p-2"><TestList results={results} /></div>}
+    </div>
+  )
+}
+
+function TestList({ results }) {
+  return (
       <ul className="space-y-2">
-        {submission.results.map((r) => (
+        {results.map((r) => (
           <li key={r.index} className="rounded-control border border-line bg-surface">
             <details open={!r.passed && !r.hidden}>
               <summary className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm">
@@ -190,7 +225,6 @@ function TestsTab({ submitting, submitError, submission, rewardCard }) {
           </li>
         ))}
       </ul>
-    </div>
   )
 }
 
@@ -209,16 +243,7 @@ function TerminalTab({ run, events, sendInput }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-line bg-bg">
-      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className={`size-2 rounded-full ${run.running ? 'bg-success' : 'bg-fg-subtle'}`} />
-          <span className="text-xs font-medium text-fg">Interactive terminal</span>
-        </div>
-        <span className="playground-terminal-status text-xs text-fg-muted">
-          {run.running ? run.ready ? 'Program is running' : 'Compiling…' : 'Ready'}
-        </span>
-      </div>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-bg">
       <div ref={transcriptRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-6">
         {run.result?.status === 'Compilation Error' && run.result.compileOutput && (
           <div className="mb-3 space-y-3 font-sans">
@@ -233,7 +258,7 @@ function TerminalTab({ run, events, sendInput }) {
         ))}
         {!events?.length && !run.runError && (
           <p className="text-fg-muted">
-            {run.running ? 'Your program is starting…' : 'Run your program. Any printf prompts will appear here; enter values below when requested.'}
+            {run.running ? 'Your program is starting…' : 'Press Run. Your program’s output appears here, and when it asks for a value (scanf), type it in the box below and press Enter.'}
           </p>
         )}
         {run.runError && <p role="alert" className="mt-2 whitespace-pre-wrap text-danger">{run.runError}</p>}
@@ -251,7 +276,7 @@ function TerminalTab({ run, events, sendInput }) {
           onChange={(event) => setInput(event.target.value)}
           disabled={!run.running || !run.ready}
           aria-label="Program input"
-          placeholder={run.running ? 'Type a value and press Enter' : 'Run your program to enter input'}
+          placeholder={run.running ? (run.ready ? 'Type a value and press Enter' : 'Compiling…') : 'Run your program to type input here'}
           className="min-w-0 flex-1 bg-transparent font-mono text-sm text-fg outline-none placeholder:text-fg-subtle disabled:cursor-not-allowed"
         />
         <button
@@ -274,9 +299,15 @@ export default function ConsolePanel({
   useEffect(() => {
     if (inputNotice && tab === 'input') stdinRef.current?.focus()
   }, [inputNotice, tab])
+  // A new result starts at the top, so the verdict is the first thing seen.
+  const bodyRef = useRef(null)
+  useEffect(() => { bodyRef.current?.scrollTo({ top: 0 }) }, [run.result, test?.submission, tab])
   const visibleTabs = interactive
-    ? [{ id: 'terminal', label: 'Terminal' }, { id: 'input', label: 'Input' }, { id: 'output', label: 'Run details' }]
+    ? [{ id: 'terminal', label: 'Terminal', icon: SquareTerminal }, { id: 'input', label: 'Input', icon: Keyboard }, { id: 'output', label: 'Run details', icon: Info }]
     : showTests ? tabs : tabs.filter((t) => t.id !== 'tests')
+  // Small signals on the tabs: how many input lines are waiting, and how the last run ended.
+  const inputCount = stdin ? stdin.split('\n').filter((line) => line.trim()).length : 0
+  const runTone = run.running ? null : run.runError || (run.result && run.result.status !== 'Success') ? 'bg-danger' : run.result ? 'bg-success' : null
   return (
     <div className="flex h-full flex-col bg-surface">
       <div role="tablist" className="flex shrink-0 items-center border-b border-line px-2">
@@ -287,12 +318,16 @@ export default function ConsolePanel({
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors ${
+              className={`-mb-px inline-flex items-center border-b-2 py-2.5 text-[13px] font-medium transition-colors ${interactive ? 'gap-1.5 px-3' : 'gap-2 px-4'} ${
                 tab === t.id ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'
               }`}
             >
-              {interactive && <Icon d={t.id === 'terminal' ? icons.terminal : icons.list} className="size-4" />}
+              {t.icon && <t.icon className={`size-3.5 ${tab === t.id ? 'text-fg' : 'text-fg-subtle'}`} aria-hidden="true" />}
               {t.label}
+              {interactive && t.id === 'input' && inputCount > 0 && (
+                <span className="rounded-full bg-surface-2 px-1.5 font-mono text-[11px] text-fg-muted tabular-nums" aria-label={`${inputCount} ${inputCount === 1 ? 'value' : 'values'} ready`}>{inputCount}</span>
+              )}
+              {interactive && t.id === 'output' && runTone && <span className={`size-1.5 rounded-full ${runTone}`} aria-hidden="true" />}
             </button>
           ))}
         </div>
@@ -301,16 +336,15 @@ export default function ConsolePanel({
             type="button"
             onClick={onClear}
             disabled={clearDisabled}
-            className="playground-console-clear inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-control border border-line-strong px-2.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            title="Clear the output"
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-fg-subtle transition-colors hover:bg-surface hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-            </svg>
-            Clear
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            <span className="max-sm:sr-only">Clear</span>
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-4">
+      <div ref={bodyRef} className={`min-h-0 flex-1 overflow-auto ${tab === 'terminal' ? '' : 'p-4'}`}>
         {interactive && tab === 'terminal' && <TerminalTab run={run} events={run.events} sendInput={sendInput} />}
         {tab === 'input' && (
           <div className="flex h-full flex-col">
@@ -336,9 +370,8 @@ export default function ConsolePanel({
             />
           </div>
         )}
-        {(tab === 'output' || (tab === 'tests' && showTests)) && help}
-        {tab === 'output' && <OutputTab {...run} />}
-        {tab === 'tests' && showTests && <TestsTab {...test} rewardCard={rewardCard} />}
+        {tab === 'output' && <OutputTab {...run} help={help} />}
+        {tab === 'tests' && showTests && <TestsTab {...test} rewardCard={rewardCard} help={help} />}
       </div>
     </div>
   )

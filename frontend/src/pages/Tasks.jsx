@@ -51,11 +51,11 @@ function TaskPages({ view, language }) {
     ? `Every ${title} question in one place, ordered by the learning roadmap.`
     : views[view].subtitle
   const shortcuts = [
-    { label: 'Topics', hint: 'Follow the learning roadmap', to: topicsPath, icon: LayoutList },
+    { label: 'Learn', hint: 'Follow the step-by-step path', to: topicsPath, icon: LayoutList },
     { label: `${title} playground`, hint: 'Try code without a question', to: `${base}/playground`, icon: SquareTerminal },
     isPractice
       ? { label: 'Completed', hint: 'Questions you have solved', to: `${base}/completed`, icon: Check }
-      : { label: 'Practice problems', hint: 'Every question in one list', to: `${base}/practice`, icon: ListChecks },
+      : { label: 'Quiz zone', hint: 'Quick questions to test yourself', to: `${base}/quiz-zone`, icon: ListChecks },
   ]
 
   return (

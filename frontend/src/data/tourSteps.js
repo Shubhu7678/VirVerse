@@ -18,7 +18,7 @@ export const STUDENT_TOUR = [
   {
     target: '[data-tour="python"]',
     title: 'Learning tracks',
-    body: 'Every language has Topics, Practice problems and a Playground to experiment in. Python also has a beginner Guide: read a short lesson, then solve the question that goes with it.',
+    body: 'Every language has Learn (the step-by-step path), a Quiz zone and a Playground to experiment in. Python also has a beginner Guide: read a short lesson, then solve the question that goes with it.',
   },
   {
     target: '[data-tour="submissions"]',

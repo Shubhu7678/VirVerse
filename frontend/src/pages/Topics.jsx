@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, Lock, Search, SquareTerminal, ListChecks, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, Lock, Search, SquareTerminal, Target } from 'lucide-react'
 import { fetchTaskSummary } from '../api/tasks'
 import useAsync from '../hooks/useAsync'
 import { LoadingBlock, ErrorBlock, EmptyState } from '../components/States'
@@ -57,7 +57,6 @@ export default function Topics({ language = 'c' }) {
   const shortcuts = [
     ...(language === 'python' ? [{ label: 'Beginner guide', hint: 'Short lessons for first-timers', to: '/python/guide', icon: BookOpen }] : []),
     { label: 'Quiz zone', hint: language === 'c' ? '320 quick quiz questions' : '200 quick quiz questions', to: `${base}/quiz-zone`, icon: Target },
-    { label: 'Practice problems', hint: 'Every question in one list', to: `${base}/practice`, icon: ListChecks },
     { label: 'Playground', hint: 'Try code without a question', to: `${base}/playground`, icon: SquareTerminal },
   ]
 
@@ -66,8 +65,8 @@ export default function Topics({ language = 'c' }) {
       <header className="flex items-center gap-4">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl sm:size-14 border border-line bg-surface font-mono text-base font-semibold text-fg sm:text-lg" aria-hidden="true">{language === 'javascript' ? 'JS' : language === 'python' ? 'Py' : 'C'}</span>
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">{title} programming</h2>
-          <p className="mt-0.5 text-sm text-fg-muted">Build a strong foundation in {title}, from the basics to advanced concepts.</p>
+          <h2 className="text-xl font-semibold tracking-tighter text-fg sm:text-2xl">Learn {title} step by step</h2>
+          <p className="mt-0.5 text-sm text-fg-muted">Start with the first topic and work down. Each one has short questions you solve right here in the editor.</p>
         </div>
       </header>
 

@@ -77,7 +77,7 @@ function Standing({ me, overall, above, below, period }) {
           <p className="text-sm font-medium text-fg">You are not on the board {period.noun} yet</p>
           <p className="mt-1 text-sm text-fg-muted">Solve one question to get ranked{overall ? ` among ${overall} ${overall === 1 ? 'student' : 'students'}` : ' and take the first place'}.</p>
         </div>
-        <Link to="/practice" className={buttonClasses()}>Solve a question <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        <Link to="/tasks" className={buttonClasses()}>Solve a question <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
     )
   }
@@ -130,7 +130,7 @@ function Standing({ me, overall, above, below, period }) {
             <div className="mt-3"><ProgressLine percent={toTarget} label={`Progress to passing ${above.name}`} /></div>
           </div>
         ) : null}
-        <Link to="/practice" className={buttonClasses({ className: 'self-start' })}>
+        <Link to="/tasks" className={buttonClasses({ className: 'self-start' })}>
           {me.points === 0 ? 'Solve your first question' : 'Solve a question'} <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

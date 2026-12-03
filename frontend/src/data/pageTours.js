@@ -52,7 +52,7 @@ const PAGES = [
     steps: [
       intro('Your dashboard', 'A quick view of where you are and what to do next.'),
       { target: 'section[aria-label="Continue learning"]', title: 'Your next question', body: 'This card takes you straight to the question you were on, or the next one to try. Below it are your level and quick shortcuts.' },
-      { target: '[data-tour="dash-paths"]', title: 'Learning paths', body: 'Pick a language. Each path opens its topics, practice problems and playground.' },
+      { target: '[data-tour="dash-paths"]', title: 'Learning paths', body: 'Pick a language. Each path opens its topics, quiz zone and playground.' },
       { target: '[data-tour="dash-recent"]', title: 'Recent submissions', body: 'Your last few attempts and their results. Click one to reopen the question.' },
       close,
     ],
@@ -137,7 +137,7 @@ const PAGES = [
     ],
   },
   {
-    match: /^\/(javascript\/|python\/)?(practice|completed)$|^\/completed$/,
+    match: /^\/(javascript\/|python\/)?completed$/,
     steps: [
       intro('Question list', 'Every question you can open, in one place.'),
       { target: '[aria-label="Search questions"]', title: 'Search and filters', body: 'Search by name, then narrow by topic, difficulty or status, and sort the list.' },
@@ -148,10 +148,10 @@ const PAGES = [
   {
     match: /^\/(tasks|javascript|python)$/,
     steps: [
-      intro('Topics', 'The learning path for this language.'),
+      intro('Learn', 'Your step-by-step path for this language. Start at the top and work down.'),
       { target: 'section[aria-label="Continue learning"]', title: 'Continue', body: 'This card takes you to the next question to solve.' },
       { target: 'section[aria-label="Progress"]', title: 'Your progress', body: 'How much you have solved in this language, and how many topics are finished.' },
-      { target: 'section[aria-label="Shortcuts"]', title: 'Shortcuts', body: 'Links to practice problems, the playground and (for Python) the beginner guide.' },
+      { target: 'section[aria-label="Shortcuts"]', title: 'Shortcuts', body: 'Links to the quiz zone, the playground and (for Python) the beginner guide.' },
       { target: 'section[aria-labelledby="open-heading"]', title: 'Topics you can open', body: 'Filter by progress or search, then click a topic to see its questions. "Up next" marks where you left off.' },
       { target: 'section[aria-labelledby="locked-heading"]', title: 'Locked topics', body: 'These open when your admin unlocks the language. The number tells you how many questions are inside.' },
       close,

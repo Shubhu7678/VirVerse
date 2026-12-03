@@ -28,11 +28,10 @@ const adminNav = [
 ]
 
 // JavaScript and Python are namespaced under their own prefix.
-const trackChildren = (base, playgroundLabel) => [
-  { label: 'Topics', to: base, end: true },
+const trackChildren = (base) => [
+  { label: 'Learn', to: base, end: true },
   { label: 'Quiz zone', to: `${base}/quiz-zone` },
-  { label: 'Practice problems', to: `${base}/practice` },
-  { label: playgroundLabel, to: `${base}/playground` },
+  { label: 'Playground', to: `${base}/playground` },
   { label: 'Completed', to: `${base}/completed` },
 ]
 
@@ -42,13 +41,12 @@ const sections = [
     id: 'c',
     label: 'C programming',
     icon: icons.code,
-    match: (p) => p === '/tasks' || p.startsWith('/topics/') || p === '/practice' || p.startsWith('/quiz-zone') || p === '/playground',
+    match: (p) => p === '/tasks' || p.startsWith('/topics/') || p.startsWith('/quiz-zone') || p === '/playground',
     // The C track keeps its original un-namespaced routes; Completed is a top-level item.
     children: [
-      { label: 'Topics', to: '/tasks', end: true },
+      { label: 'Learn', to: '/tasks', end: true },
       { label: 'Quiz zone', to: '/quiz-zone' },
-      { label: 'Practice problems', to: '/practice' },
-      { label: 'C playground', to: '/playground' },
+      { label: 'Playground', to: '/playground' },
     ],
   },
   {
@@ -56,7 +54,7 @@ const sections = [
     label: 'JavaScript',
     icon: icons.javascript,
     match: (p) => p === '/javascript' || p.startsWith('/javascript/'),
-    children: trackChildren('/javascript', 'JavaScript playground'),
+    children: trackChildren('/javascript'),
   },
   {
     id: 'python',
@@ -64,9 +62,9 @@ const sections = [
     icon: icons.terminal,
     match: (p) => p === '/python' || p.startsWith('/python/'),
     children: [
-      { label: 'Topics', to: '/python', end: true },
+      { label: 'Learn', to: '/python', end: true },
       { label: 'Guide', to: '/python/guide' },
-      ...trackChildren('/python', 'Python playground').slice(1),
+      ...trackChildren('/python').slice(1),
     ],
   },
   {
@@ -85,15 +83,18 @@ const sections = [
 const rowBase = 'group relative flex w-full items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-colors'
 
 const itemClass = ({ isActive }) =>
-  `${rowBase} h-10 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`
+  `${rowBase} h-11 ${isActive ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`
 
+// The open page also lights up its stretch of the guide line on the left.
 const childClass = ({ isActive }) =>
-  `flex h-8 items-center rounded-lg pr-3 pl-3 text-[13px] transition-colors ${
-    isActive ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'
+  `relative flex h-8 items-center rounded-lg pr-3 pl-3 text-[13px] transition-colors before:absolute before:top-1.5 before:bottom-1.5 before:-left-[9px] before:w-px before:rounded-full ${
+    isActive ? 'bg-surface-2 font-medium text-fg before:bg-fg' : 'text-fg-muted before:bg-transparent hover:bg-surface-2/70 hover:text-fg'
   }`
 
-// The page you are on gets a short bar on its left edge.
-const ActiveBar = () => <span className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-fg" aria-hidden="true" />
+// Every row's icon sits in the same small tile, so all the labels start on one line.
+const tileClass = (active) =>
+  `grid size-8 shrink-0 place-items-center rounded-lg border transition-colors ${active ? 'border-line-strong bg-surface-2 text-fg' : 'border-line text-fg-subtle group-hover:text-fg'}`
+
 
 function NavItems({ items, close }) {
   const { pathname } = useLocation()
@@ -104,8 +105,7 @@ function NavItems({ items, close }) {
           const active = isActive || Boolean(item.alsoActive?.includes(pathname))
           return (
             <>
-              {active && <ActiveBar />}
-              <Icon d={item.icon} className={`size-[18px] shrink-0 transition-colors ${active ? 'text-fg' : 'text-fg-subtle group-hover:text-fg'}`} />
+              <span className={tileClass(active)}><Icon d={item.icon} className="size-4" /></span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.badge > 0 && (
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-cta px-1.5 font-mono text-[11px] font-semibold text-cta-fg tabular-nums" aria-label={`${item.badge >= 10 ? '10 or more' : item.badge} new messages`}>
@@ -121,7 +121,7 @@ function NavItems({ items, close }) {
 }
 
 function GroupLabel({ children }) {
-  return <li className="px-3 pt-6 pb-1.5 text-[11px] font-medium tracking-[0.14em] text-fg-subtle uppercase first:pt-1">{children}</li>
+  return <li className="px-3 pt-6 pb-2 text-xs font-medium text-fg-subtle first:pt-1">{children}</li>
 }
 
 // One learning track: name, how far you are, and its pages when opened.
@@ -134,30 +134,34 @@ function NavSection({ section, pathname, close, stat }) {
   const percent = stat?.total ? Math.round((stat.completed / stat.total) * 100) : null
 
   return (
-    <li data-tour={section.id}>
+    <li data-tour={section.id} className="mb-1 last:mb-0">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setManual({ pathname, open: !open })}
-        className={`${rowBase} h-12 ${active ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`}
+        className={`${rowBase} min-h-14 py-2.5 ${active ? 'text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg'}`}
       >
-        {active && <ActiveBar />}
-        {/* The track's icon, with a ring around it that fills as you complete its questions. */}
-        <ProgressRing percent={percent ?? 0} size={32} stroke={2.5} label={`${section.label} progress`}>
-          <Icon d={section.icon} className={`size-3.5 ${active ? 'text-fg' : 'text-fg-muted group-hover:text-fg'}`} />
-        </ProgressRing>
+        <span className={tileClass(active)}><Icon d={section.icon} className="size-4" /></span>
         <span className="min-w-0 flex-1 text-left">
-          <span className="block truncate leading-tight">{section.label}</span>
-          <span className="block font-mono text-[11px] font-normal text-fg-subtle tabular-nums">
-            {percent === null ? 'Not started' : `${stat.completed}/${stat.total} done`}
-          </span>
+          <span className="block truncate leading-snug">{section.label}</span>
+          {/* How far you are: a thin bar and the count, or "Not started". */}
+          {percent === null || stat.completed === 0 ? (
+            <span className="mt-1 block text-[11px] leading-none font-normal text-fg-subtle">Not started</span>
+          ) : (
+            <span className="mt-1 flex items-center gap-2" aria-label={`${stat.completed} of ${stat.total} done`}>
+              <span className="h-1 w-14 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                <span className={`block h-full rounded-full ${percent === 100 ? 'bg-success' : 'bg-fg-muted'}`} style={{ width: `${percent}%` }} />
+              </span>
+              <span className="text-[11px] font-normal text-fg-subtle tabular-nums" aria-hidden="true">{stat.completed}/{stat.total}</span>
+            </span>
+          )}
         </span>
         <ChevronDown className={`size-3.5 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       <div id={panelId} className={`grid transition-[grid-template-rows] duration-200 ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden" inert={!open}>
-          <ul className="mt-1 mb-1.5 ml-[21px] space-y-0.5 border-l border-line pl-2">
+          <ul className="mt-1 mb-2 ml-[27px] space-y-0.5 border-l border-line pl-2">
             {section.children.map((child) => (
               <li key={child.label}>
                 {child.soon ? (
@@ -206,7 +210,7 @@ function ProfileCard({ user, isAdmin, streak, close }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-[14px] font-medium text-fg"><span className="truncate">{name}</span><PlanBadge tier={user?.tier} compact /></span>
           <span className="block truncate text-xs text-fg-subtle">
-            {isAdmin ? 'Admin' : user?.isDemo ? 'Demo account' : <><span className="font-mono tabular-nums">Level {level}</span> · <span className="font-mono tabular-nums">{points}</span> pts</>}
+            {isAdmin ? 'Admin' : user?.isDemo ? 'Demo account' : <>Level <span className="tabular-nums">{level}</span> · <span className="tabular-nums">{points}</span> pts</>}
           </span>
         </span>
       </span>
@@ -214,7 +218,7 @@ function ProfileCard({ user, isAdmin, streak, close }) {
         <span className="mt-3 flex items-center gap-2 border-t border-line pt-2.5 text-xs text-fg-muted">
           <span className={streak.current > 0 ? '' : 'opacity-40 grayscale'} aria-hidden="true">🔥</span>
           {streak.current > 0
-            ? <><span className="font-mono font-medium text-fg tabular-nums">{streak.current}</span> day streak{streak.atRisk ? ' · submit today to keep it' : ''}</>
+            ? <><span className="font-medium text-fg tabular-nums">{streak.current}</span> day streak{streak.atRisk ? ' · submit today to keep it' : ''}</>
             : 'No streak yet. Submit a solution today.'}
         </span>
       )}
@@ -268,11 +272,11 @@ function Sidebar({ user, logout, isAdmin, close, onSearch, chatUnread = 0, drawe
           </>
         )}
         <NavItems items={[{ label: 'Dashboard', to: '/dashboard', icon: icons.dashboard, tour: 'dashboard' }]} close={close} />
-        <GroupLabel>Learn</GroupLabel>
+        <GroupLabel>Courses</GroupLabel>
         {sections.map((section) => (
           <NavSection key={section.id} section={section} pathname={pathname} close={close} stat={overview.data?.[section.id]} />
         ))}
-        <GroupLabel>Progress &amp; community</GroupLabel>
+        <GroupLabel>Community</GroupLabel>
         <NavItems
           items={[
             { label: 'Leaderboard', to: '/leaderboard', icon: icons.leaderboard, tour: 'leaderboard' },
@@ -288,8 +292,10 @@ function Sidebar({ user, logout, isAdmin, close, onSearch, chatUnread = 0, drawe
         <ul className="space-y-0.5">
           <NavItems items={[{ label: 'Settings', to: '/settings', icon: icons.settings }]} close={close} />
           <li>
-            <button type="button" onClick={logout} className={`${rowBase} h-10 text-fg-muted hover:bg-danger-soft hover:text-danger`}>
-              <LogOut className="size-[18px] shrink-0 text-fg-subtle group-hover:text-danger" strokeWidth={1.75} aria-hidden="true" />
+            <button type="button" onClick={logout} className={`${rowBase} h-11 text-fg-muted hover:bg-danger-soft hover:text-danger`}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-fg-subtle transition-colors group-hover:border-danger/40 group-hover:text-danger">
+                <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </span>
               <span className="flex-1 text-left">Sign out</span>
             </button>
           </li>

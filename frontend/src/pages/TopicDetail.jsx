@@ -72,7 +72,7 @@ export default function TopicDetail({ language = 'c' }) {
     return (
       <EmptyState title="Topic not found" text="This topic does not exist.">
         <Link to={prefix || '/tasks'} className="text-[13px] font-medium text-fg underline-offset-2 hover:underline">
-          Back to topics
+          Back to Learn
         </Link>
       </EmptyState>
     )

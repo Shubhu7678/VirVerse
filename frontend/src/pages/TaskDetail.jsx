@@ -11,11 +11,13 @@ import Icon, { icons } from '../components/Icon'
 import Button from '../components/Button'
 import Select from '../components/ui/Select'
 import { useToast } from '../components/ui/Toast'
-import { Check, ChevronRight, Copy, Minus, Play, Plus, RotateCcw, WrapText } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, CircleX, Copy, Info, Minus, Play, Plus, RotateCcw, WrapText } from 'lucide-react'
+import Spinner from '../components/Spinner'
 import ProblemPanel from '../components/ide/ProblemPanel'
 import CodeEditor from '../components/ide/CodeEditor'
 import ConsolePanel from '../components/ide/ConsolePanel'
 import StuckHelp from '../components/ide/StuckHelp'
+import HintNudge from '../components/ide/HintNudge'
 import NextStep from '../components/ide/NextStep'
 import QuestionProgress from '../components/ide/QuestionProgress'
 import RewardCard from '../components/ide/RewardCard'
@@ -44,14 +46,66 @@ function earnedBadges({ fails, attempt, firstSubmit, reward }) {
   return list.slice(0, 3)
 }
 
+// The latest run or submit, in one line: shown next to the Run/Submit buttons so right or wrong is visible without scrolling.
+function latestVerdict(kind, run, test) {
+  if (kind === 'run') {
+    if (run.running) return { tone: 'busy', text: 'Running…' }
+    if (run.runError) return { tone: 'bad', text: 'Could not run' }
+    if (!run.result) return null
+    if (run.result.status === 'Success') return { tone: 'info', text: 'Ran fine. Submit to check it' }
+    return { tone: 'bad', text: run.result.status }
+  }
+  if (kind === 'submit') {
+    if (test.submitting) return { tone: 'busy', text: 'Checking your answer…' }
+    if (test.submitError) return { tone: 'bad', text: 'Could not submit' }
+    const s = test.submission
+    if (!s) return null
+    if (s.status === 'Accepted') return { tone: 'good', text: `Correct! ${s.passedCount}/${s.totalCount} tests passed` }
+    if (s.status === 'Compilation Error') return { tone: 'bad', text: 'Compilation error' }
+    return { tone: 'bad', text: `${s.status}: ${s.passedCount}/${s.totalCount} passed` }
+  }
+  return null
+}
+
+const VERDICT_STYLE = {
+  good: 'border-success/40 bg-success-soft text-success',
+  bad: 'border-danger/40 bg-danger-soft text-danger',
+  info: 'border-line bg-surface-2 text-fg-muted',
+  busy: 'border-line bg-surface-2 text-fg-muted',
+}
+const VERDICT_DOT = { good: 'bg-success', bad: 'bg-danger', info: 'bg-fg-subtle', busy: 'animate-pulse bg-accent' }
+
+function VerdictChip({ verdict, onClick }) {
+  const icon = verdict.tone === 'busy' ? <Spinner className="size-3.5" />
+    : verdict.tone === 'good' ? <CircleCheck className="size-3.5" aria-hidden="true" />
+    : verdict.tone === 'bad' ? <CircleX className="size-3.5" aria-hidden="true" />
+    : <Info className="size-3.5" aria-hidden="true" />
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Show the details"
+      className={`anim-fade-up inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-opacity hover:opacity-80 ${VERDICT_STYLE[verdict.tone]}`}
+    >
+      {icon}
+      <span className="truncate">{verdict.text}</span>
+    </button>
+  )
+}
+
 function Workspace({ task, assignmentId }) {
   // Drafts are kept per task so code survives tab switches and page reloads.
   const { user, updateGamification } = useAuth()
   const [code, setCode] = useState(() => localStorage.getItem(draftKey(user.id, task.slug)) ?? task.starterCode)
   const [stdin, setStdin] = useState('')
   const [tab, setTab] = useState('input')
-  // Below the desktop width the problem and the code take turns on screen, instead of one long page.
+  // Below the desktop width the problem, the code and the output take turns on screen, instead of one long page.
+  // On desktop all three are visible and this is ignored.
   const [pane, setPane] = useState('problem')
+  // Whether the student opened the hint from the results after a failed submit. It stays open for later tries.
+  const [hintShown, setHintShown] = useState(false)
+  // Which of Run or Submit happened last, so the verdict line shows that one.
+  const [lastKind, setLastKind] = useState(null)
   const [inputNotice, setInputNotice] = useState('')
   const { theme, toggle: toggleTheme } = useTheme()
 
@@ -146,7 +200,12 @@ function Workspace({ task, assignmentId }) {
   const rightRef = useRef(null)
 
   const busy = run.running || test.submitting
+  const verdict = latestVerdict(lastKind, run, test)
+  const showVerdict = () => { setPane('output'); setTab(lastKind === 'run' ? 'output' : 'tests') }
   const showNext = status === 'completed' && solvedCode === code
+  const submitFailed = Boolean(test.submission) && test.submission.status !== 'Accepted'
+  // The editor and its bars stay out of the way on a phone while the output is showing. The Run/Submit bar stays.
+  const editorHidden = pane === 'output' ? 'max-lg:hidden' : ''
 
   const updateCode = (value) => {
     setCode(value)
@@ -164,12 +223,15 @@ function Workspace({ task, assignmentId }) {
     // A C program that reads input needs it before it starts. Ask once; running again with the box still empty goes ahead.
     if (needsInput(code, task.language) && !stdin.trim() && !inputNotice) {
       setTab('input')
+      setPane('output')
       setInputNotice('This program reads input. Type the values it needs below (one per line), then press Run again.')
       return
     }
     setInputNotice('')
+    setLastKind('run')
     busyRef.current = true
     setTab('output')
+    setPane('output')
     setRun({ running: true, runError: '', result: null })
     try {
       const result = await runCode({ code, stdin, language: task.language })
@@ -186,6 +248,8 @@ function Workspace({ task, assignmentId }) {
     if (busyRef.current) return
     busyRef.current = true
     setTab('tests')
+    setPane('output')
+    setLastKind('submit')
     setTest({ submitting: true, submitError: '', submission: null })
     setSubmits((n) => n + 1)
     try {
@@ -223,7 +287,7 @@ function Workspace({ task, assignmentId }) {
           <Link to={topicPath(task.language, task.category)} aria-label="Back to topic" className="rounded-control p-1 transition-colors hover:bg-surface-2 hover:text-fg">
             <Icon d={icons.back} className="size-4" />
           </Link>
-          <Link to={task.language === 'c' ? '/tasks' : `/${task.language}`} className="hidden rounded px-1 transition-colors hover:text-fg hover:underline sm:inline">Topics</Link>
+          <Link to={task.language === 'c' ? '/tasks' : `/${task.language}`} className="hidden rounded px-1 transition-colors hover:text-fg hover:underline sm:inline">Learn</Link>
           <ChevronRight className="hidden size-3.5 text-fg-subtle sm:block" aria-hidden="true" />
           <Link to={topicPath(task.language, task.category)} className="hidden rounded px-1 capitalize transition-colors hover:text-fg hover:underline sm:inline">{task.category.replaceAll('-', ' ')}</Link>
           <ChevronRight className="hidden size-3.5 text-fg-subtle sm:block" aria-hidden="true" />
@@ -233,7 +297,7 @@ function Workspace({ task, assignmentId }) {
       </header>
 
       <div role="tablist" aria-label="Question view" className="sticky top-14 z-20 flex gap-2 border-b border-line bg-surface px-4 py-2 lg:hidden">
-        {[['problem', 'Problem'], ['code', 'Code']].map(([id, label]) => (
+        {[['problem', 'Problem'], ['code', 'Code'], ['output', 'Output']].map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -243,6 +307,7 @@ function Workspace({ task, assignmentId }) {
             className={`h-9 flex-1 rounded-full border text-[13px] font-medium transition-colors ${pane === id ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg'}`}
           >
             {label}
+            {id === 'output' && verdict && <><span className={`ml-1.5 inline-block size-1.5 rounded-full align-middle ${VERDICT_DOT[verdict.tone]}`} aria-hidden="true" /><span className="sr-only"> ({verdict.text})</span></>}
           </button>
         ))}
       </div>
@@ -268,7 +333,7 @@ function Workspace({ task, assignmentId }) {
           style={{ '--console': `${consoleSize * 100}%` }}
           className={`flex h-[calc(100dvh-8.5rem)] min-h-[28rem] min-w-0 flex-none flex-col border-t border-line lg:h-auto lg:min-h-0 lg:flex-1 lg:border-t-0 ${pane === 'problem' ? 'max-lg:hidden' : ''}`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2">
+          <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2 ${editorHidden}`}>
             <div className="flex items-center gap-2 rounded-md bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg">
               main.{fileExtension}
             </div>
@@ -309,7 +374,7 @@ function Workspace({ task, assignmentId }) {
             </div>
           </div>
 
-          <div data-tour="ide-editor" className="min-h-40 flex-1 [&>*]:h-full">
+          <div data-tour="ide-editor" className={`min-h-40 flex-1 [&>*]:h-full ${editorHidden}`}>
             <CodeEditor
               value={code}
               onChange={updateCode}
@@ -326,7 +391,7 @@ function Workspace({ task, assignmentId }) {
           </div>
 
           {task.language === 'python' && (
-            <div className="flex gap-4 border-t border-line bg-surface px-3 py-1 font-mono text-xs text-fg-muted" role="status" aria-label="Python editor status">
+            <div className={`flex gap-4 border-t border-line bg-surface px-3 py-1 font-mono text-xs text-fg-muted ${editorHidden}`} role="status" aria-label="Python editor status">
               <span>Ln {cursorPosition.line}, Col {cursorPosition.column}</span>
               <span>Spaces: 4</span>
               <span>Python 3</span>
@@ -334,9 +399,10 @@ function Workspace({ task, assignmentId }) {
           )}
 
           <div data-tour="ide-actions" className="flex flex-wrap items-center justify-between gap-3 border-y border-line bg-surface px-3 py-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant={showNext ? 'secondary' : 'primary'} onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false}>
-                {!run.running && <Play className="size-4" aria-hidden="true" />}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Once solved, Next question is the main action and Run steps back to a quiet text button. */}
+              <Button type="button" variant={showNext ? 'ghost' : 'primary'} onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false} className={showNext ? 'px-3' : ''}>
+                {!run.running && <Play className="size-3.5 fill-current" aria-hidden="true" />}
                 {run.running ? 'Running…' : 'Run code'}
               </Button>
               {showNext ? (
@@ -347,7 +413,11 @@ function Workspace({ task, assignmentId }) {
                 </Button>
               )}
             </div>
-            <span className="text-xs text-fg-subtle">{isMac ? '⌘' : 'Ctrl'} + Enter to run</span>
+            <div aria-live="polite" className="min-w-0 max-sm:w-full">
+              {verdict
+                ? <VerdictChip verdict={verdict} onClick={showVerdict} />
+                : <span className="text-xs text-fg-subtle max-lg:hidden">{isMac ? '⌘' : 'Ctrl'} + Enter to run</span>}
+            </div>
           </div>
 
           <ResizeHandle
@@ -356,8 +426,12 @@ function Workspace({ task, assignmentId }) {
             onChange={(r) => setConsoleSize(clamp(r, 0.15, 0.7))}
           />
 
-          <div data-tour="ide-console" className="min-h-30 flex-none basis-(--console) [&>div]:h-full [&>div]:min-h-0">
-            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />} rewardCard={test.submission?.status === 'Accepted' ? <RewardCard submission={test.submission} badges={badges} /> : null} />
+          {/* On a phone the console takes the whole Output pane and is hidden while coding. */}
+          <div data-tour="ide-console" className={`min-h-30 flex-none basis-(--console) [&>div]:h-full [&>div]:min-h-0 ${pane === 'code' ? 'max-lg:hidden' : 'max-lg:flex-1'}`}>
+            <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<>
+              {tab === 'tests' && submitFailed && <HintNudge hint={task.hint} open={hintShown} onOpen={() => setHintShown(true)} />}
+              <StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />
+            </>} rewardCard={test.submission?.status === 'Accepted' ? <RewardCard submission={test.submission} badges={badges} /> : null} />
           </div>
         </section>
       </div>

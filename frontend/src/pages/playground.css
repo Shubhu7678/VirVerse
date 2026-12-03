@@ -1,18 +1,63 @@
-/* Playground: flat, neutral surfaces from the app tokens (Vercel / Geist style). */
-.playground-page,
-.playground-layout {
+/* Playground: flat, neutral surfaces from the app tokens. Editor and output side by side on desktop. */
+.playground-page {
   min-width: 0;
   background: var(--bg);
-}
-
-.playground-layout {
-  min-height: calc(100vh - 4rem);
   color: var(--fg);
 }
 
-.playground-header { border-bottom: 1px solid var(--line); }
+.playground-header { border-bottom: 1px solid var(--line); background: var(--surface); }
 
 .playground-title { margin: 0; color: var(--fg); font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Language switch: one segmented control instead of a dropdown, so all three are visible at once. */
+.playground-segment {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.playground-segment button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+.playground-segment button:hover { color: var(--fg); }
+.playground-segment button[aria-current="page"] {
+  background: var(--fg);
+  color: var(--bg);
+  cursor: default;
+}
+
+.playground-tools { display: flex; align-items: center; gap: 4px; }
+
+.playground-subtitle { margin: 2px 0 0; color: var(--fg-subtle); font-size: 12px; }
+
+/* Header actions: quiet text buttons with an icon, so each one says what it does. */
+.playground-tool {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, background 120ms ease;
+}
+.playground-tool:hover,
+.playground-tool[aria-expanded="true"] { background: var(--surface-2); color: var(--fg); }
+.playground-tool:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+.playground-divider { width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
 
 .playground-chip {
   padding: 1px 8px;
@@ -21,65 +66,33 @@
   color: var(--fg-subtle);
   font-family: var(--font-mono);
   font-size: 11px;
-}
-
-.playground-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-
-.playground-select,
-.playground-tool-button {
-  display: inline-flex;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--fg);
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
   white-space: nowrap;
-  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
-.playground-select { appearance: none; padding: 0 30px 0 12px; outline: none; }
-.playground-tool-button { padding: 0 12px; color: var(--fg-muted); }
-.playground-select:hover,
-.playground-tool-button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-2); color: var(--fg); }
-.playground-select:focus-visible { border-color: var(--fg); }
-.playground-tool-button:disabled { cursor: not-allowed; opacity: 0.5; }
-
-.playground-editor-card {
+.playground-editor-card,
+.playground-console {
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--surface);
 }
-
 .playground-editor-card:focus-within { border-color: var(--line-strong); }
 
 .playground-editor-bar {
-  min-height: 44px;
+  min-height: 46px;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
 }
 
-.playground-file-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
+.playground-file-tab { color: var(--fg); font-family: var(--font-mono); font-size: 12px; }
 
 .playground-run-button {
   display: inline-flex;
-  height: 30px;
+  height: 32px;
   align-items: center;
   gap: 8px;
-  padding: 0 10px 0 12px;
+  padding: 0 10px 0 14px;
   border: 1px solid var(--cta);
   border-radius: 6px;
   background: var(--cta);
@@ -87,10 +100,10 @@
   cursor: pointer;
   font: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
   transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
 }
-
 .playground-run-button:hover:not(:disabled) { border-color: var(--cta-hover); background: var(--cta-hover); }
 .playground-run-button:disabled { cursor: not-allowed; opacity: 0.6; }
 .playground-run-button kbd {
@@ -99,10 +112,41 @@
   background: color-mix(in srgb, var(--cta-fg) 18%, transparent);
   font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 500;
 }
 
-.playground-stop-button { height: 30px; border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--danger); }
-.playground-stop-button:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.playground-stop-button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.playground-stop-button:hover { background: var(--danger-soft); }
+
+/* How the last run went, next to the Run button. */
+.playground-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.playground-summary-good { color: var(--success); }
+.playground-summary-bad { color: var(--danger); }
+
+.playground-dot { display: inline-block; width: 6px; height: 6px; flex-shrink: 0; border-radius: 999px; background: var(--fg-subtle); }
+.playground-dot-good { background: var(--success); }
+.playground-dot-bad { background: var(--danger); }
+.playground-dot-busy { background: var(--accent); animation: playground-pulse 1s ease-in-out infinite; }
+@keyframes playground-pulse { 50% { opacity: 0.3; } }
 
 .playground-editor-host { min-height: 0; }
 .playground-editor-host .monaco-editor,
@@ -115,7 +159,7 @@
   display: flex;
   min-height: 28px;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 16px;
   padding: 0 12px;
   border-top: 1px solid var(--line);
@@ -125,52 +169,47 @@
   font-size: 11px;
 }
 
-.playground-editor-status > span:first-child { margin-right: auto; }
-
-.playground-layout > [role="separator"] { position: relative; height: 12px; background: transparent; }
+/* The divider between editor and output: a gap with a small grip, not a hard line. */
+.playground-layout > [role="separator"] { position: relative; width: 14px; background: transparent; }
 .playground-layout > [role="separator"]::after {
   position: absolute;
-  top: 5px;
+  top: 50%;
   left: 50%;
-  width: 32px;
-  height: 2px;
-  border-radius: 2px;
+  width: 3px;
+  height: 32px;
+  border-radius: 3px;
   background: var(--line-strong);
   content: "";
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
+  transition: background 120ms ease;
 }
 .playground-layout > [role="separator"]:hover::after,
 .playground-layout > [role="separator"]:active::after { background: var(--fg-muted); }
 
-.playground-console {
-  min-height: 210px;
-  overflow: hidden;
-  border: 1px solid var(--line);
+.playground-console [role="tablist"] { min-height: 42px; background: var(--surface-2); }
+/* Tabs: no underline; the open tab is a soft filled pill. */
+.playground-console [role="tab"] {
+  height: 28px;
+  margin: 7px 2px 7px 0;
+  padding-block: 0;
+  border-bottom-width: 0;
   border-radius: 6px;
+  font-size: 13px;
+}
+.playground-console [role="tab"]:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.playground-console [role="tab"][aria-selected="true"] {
   background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
-.playground-console [role="tablist"] { min-height: 40px; background: var(--surface-2); }
-.playground-console [role="tab"] { padding-block: 0; padding-inline: 14px; font-size: 13px; }
-.playground-console [role="tab"][aria-selected="true"] { border-color: var(--fg); color: var(--fg); }
-.playground-console-clear { height: 28px; border-color: var(--line); font-size: 12px; }
-
-.playground-terminal-status {
-  padding: 1px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--fg-subtle);
-  font-size: 11px;
-}
-
-@media (max-width: 760px) {
-  .playground-tools { width: 100%; justify-content: flex-start; }
-  .playground-editor-card { height: 55vh; min-height: 340px; }
-  .playground-console { min-height: 280px; }
+@media (max-width: 640px) {
+  .playground-segment button { padding: 0 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playground-select,
-  .playground-tool-button,
+  .playground-segment button,
+  .playground-tool,
   .playground-run-button { transition: none; }
+  .playground-dot-busy { animation: none; }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, Globe, ListChecks, Terminal, Trophy } from 'lucide-react'
+import { ArrowRight, BookOpen, Globe, Target, Terminal, Trophy } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { fetchOverview } from '../api/tasks'
 import { fetchSubmissionActivity, fetchSubmissions } from '../api/execute'
@@ -21,7 +21,7 @@ const mono = 'font-mono tabular-nums'
 const panel = 'rounded-2xl border border-line bg-surface'
 
 const SHORTCUTS = [
-  { label: 'Practice problems', hint: 'Every C question in one list', to: '/practice', icon: ListChecks },
+  { label: 'Quiz zone', hint: 'Quick questions to test yourself', to: '/quiz-zone', icon: Target },
   { label: 'C playground', hint: 'Run code without a question', to: '/playground', icon: Terminal },
   { label: 'Python guide', hint: 'Short lessons for beginners', to: '/python/guide', icon: BookOpen },
   { label: 'HTML course', hint: 'Build web pages step by step', to: '/web-development/html', icon: Globe },

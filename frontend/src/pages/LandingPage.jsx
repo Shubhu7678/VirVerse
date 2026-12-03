@@ -26,17 +26,17 @@ const stack = ['C', 'JavaScript', 'Python', 'HTML', 'Monaco editor', 'Docker san
 
 const features = [
   { key: 'play', visual: <PlaygroundVisual />, title: 'Write, run, see it work', text: 'A real editor with instant output for C, JavaScript and Python. No installs, no configuration.', to: '/playground', cta: 'Open the playground' },
-  { key: 'road', visual: <RoadmapVisual />, title: 'A roadmap that makes sense', text: 'Ordered topics take you from your first program to advanced ideas, one step at a time.', to: '/tasks', cta: 'Browse C topics' },
-  { key: 'practice', visual: <PracticeVisual />, title: 'Graded practice', text: 'Submit against hidden test cases and get a verdict in seconds.', to: '/practice', cta: 'Browse problems' },
+  { key: 'road', visual: <RoadmapVisual />, title: 'A roadmap that makes sense', text: 'Ordered topics take you from your first program to advanced ideas, one step at a time.', to: '/tasks', cta: 'Start learning C' },
+  { key: 'practice', visual: <PracticeVisual />, title: 'Graded practice', text: 'Submit against hidden test cases and get a verdict in seconds.', to: '/tasks', cta: 'Start learning' },
   { key: 'progress', visual: <ProgressVisual />, title: 'Progress you can see', text: 'Streaks, solved tasks and a clear next step, always saved to your account.' },
   { key: 'box', visual: <SandboxVisual />, title: 'Sandboxed by default', text: 'Every run is a short-lived, network-isolated container, so experiments never break anything.' },
   { key: 'class', visual: <ClassroomVisual />, title: 'Guided by an admin', text: 'Start free with 10 questions in every language. Your admin unlocks more when you are ready.' },
 ]
 
 const tracks = [
-  { name: 'C Programming', glyph: 'C', tag: '17 topics', text: 'Variables, control flow, arrays, strings and functions.', to: '/tasks', practice: '/practice' },
-  { name: 'JavaScript', glyph: 'JS', tag: 'Playground + practice', text: 'Core language fundamentals, functions, arrays and objects.', to: '/javascript', practice: '/javascript/practice' },
-  { name: 'Python', glyph: 'Py', tag: 'Playground + practice', text: 'Readable syntax, data structures and problem solving.', to: '/python', practice: '/python/practice' },
+  { name: 'C Programming', glyph: 'C', tag: '17 topics', text: 'Variables, control flow, arrays, strings and functions.', to: '/tasks', practice: '/quiz-zone' },
+  { name: 'JavaScript', glyph: 'JS', tag: 'Playground + practice', text: 'Core language fundamentals, functions, arrays and objects.', to: '/javascript', practice: '/javascript/quiz-zone' },
+  { name: 'Python', glyph: 'Py', tag: 'Playground + practice', text: 'Readable syntax, data structures and problem solving.', to: '/python', practice: '/python/quiz-zone' },
   { name: 'Web development', glyph: '</>', tag: 'HTML first', text: 'Learn HTML with guided tasks. CSS and JavaScript are coming soon.', to: '/web-development/html', practice: '/web-development/html-basics' },
 ]
 
@@ -218,8 +218,8 @@ export default function LandingPage() {
                     <p>{t.text}</p>
                   </div>
                   <div className="lp-track-actions">
-                    <Link className="lp-more" to={t.practice}>Practice</Link>
-                    <Link className="lp-btn lp-btn-ghost lp-btn-sm" to={t.to} aria-label={`Open ${t.name} topics`}>Topics <Icon d={icons.arrow} className="size-3.5" /></Link>
+                    <Link className="lp-more" to={t.practice}>Quiz zone</Link>
+                    <Link className="lp-btn lp-btn-ghost lp-btn-sm" to={t.to} aria-label={`Learn ${t.name}`}>Learn <Icon d={icons.arrow} className="size-3.5" /></Link>
                   </div>
                 </li>
               ))}
@@ -295,7 +295,7 @@ export default function LandingPage() {
             <Link to={destination} className="lp-footer-cta" onClick={guard} aria-disabled={loading}>{ctaLabel} <span aria-hidden="true">→</span></Link>
           </div>
           <nav aria-label="Tracks"><h3>Tracks</h3><Link to="/tasks">C programming</Link><Link to="/javascript">JavaScript</Link><Link to="/python">Python</Link><Link to="/web-development/html">Web development</Link></nav>
-          <nav aria-label="Tools"><h3>Tools</h3><Link to="/playground">C playground</Link><Link to="/javascript/playground">JavaScript playground</Link><Link to="/python/playground">Python playground</Link><Link to="/practice">Practice problems</Link></nav>
+          <nav aria-label="Tools"><h3>Tools</h3><Link to="/playground">C playground</Link><Link to="/javascript/playground">JavaScript playground</Link><Link to="/python/playground">Python playground</Link><Link to="/quiz-zone">Quiz zone</Link></nav>
           <nav aria-label="Account"><h3>Account</h3><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link><Link to="/forgot-password">Forgot password</Link><a href="#faq">FAQ</a></nav>
         </div>
         <div className="lp-wrap lp-copy">

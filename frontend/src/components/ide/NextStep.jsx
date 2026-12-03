@@ -32,8 +32,9 @@ export default function NextStep({ task, nextSlug }) {
 
   return (
     <div ref={root} className="relative flex items-center gap-2" data-tour="next-step">
-      <button type="button" onClick={go} className={buttonClasses({ fullWidth: false })}>
-        {target ? 'Next question' : 'Back to topic'} <ArrowRight className="size-4" aria-hidden="true" />
+      <button type="button" onClick={go} className={buttonClasses({ fullWidth: false, className: 'group pr-3 font-semibold' })}>
+        {target ? 'Next question' : 'Back to topic'}
+        <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </button>
       {similar?.length > 0 && (
         <>
@@ -42,12 +43,13 @@ export default function NextStep({ task, nextSlug }) {
             onClick={() => setOpen((v) => !v)}
             aria-haspopup="menu"
             aria-expanded={open}
-            className={buttonClasses({ variant: 'secondary', fullWidth: false })}
+            title="Questions like this one"
+            className={buttonClasses({ variant: 'ghost', fullWidth: false, className: `gap-1.5 px-3 ${open ? 'bg-surface-2 text-fg' : ''}` })}
           >
             <Sparkles className="size-4" aria-hidden="true" />
-            Recommended
-            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-fg px-1.5 font-mono text-[11px] font-semibold text-bg tabular-nums" aria-label={`${similar.length} questions`}>{similar.length}</span>
-            <ChevronUp className={`size-4 transition-transform ${open ? '' : 'rotate-180'}`} aria-hidden="true" />
+            <span className="max-sm:sr-only">Recommended</span>
+            <span className="font-mono text-xs text-fg-subtle tabular-nums" aria-label={`${similar.length} questions`}>{similar.length}</span>
+            <ChevronUp className={`size-3.5 text-fg-subtle transition-transform ${open ? '' : 'rotate-180'}`} aria-hidden="true" />
           </button>
           {open && (
             <ul role="menu" aria-label="Recommended questions" className="animate-pop absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[calc(100vw-2rem)] space-y-1 rounded-2xl border border-line-strong bg-surface p-2 shadow-pop">

@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react'
 import PageTracker from './components/PageTracker'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeSyncProvider } from './context/ThemeSyncContext'
 import { GuestRoute, ProtectedRoute, AdminRoute } from './components/RouteGuards'
@@ -31,6 +31,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const AdminStudents = lazy(() => import('./pages/admin/Students'))
 const AdminStudentDetail = lazy(() => import('./pages/admin/StudentDetail'))
 const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
+const AdminRunner = lazy(() => import('./pages/admin/Runner'))
 const Welcome = lazy(() => import('./pages/Welcome'))
 const SharedProfile = lazy(() => import('./pages/SharedProfile'))
 const AdminLogs = lazy(() => import('./pages/admin/Logs'))
@@ -87,6 +88,7 @@ export default function App() {
                 <Route path="/admin" element={<AdminStudents />} />
                 <Route path="/admin/students/:id" element={<AdminStudentDetail />} />
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="/admin/runner" element={<AdminRunner />} />
                 <Route path="/admin/logs" element={<AdminLogs />} />
                 <Route path="/admin/emails" element={<AdminEmails />} />
               </Route>
@@ -102,8 +104,9 @@ export default function App() {
               <Route path="/python/guide/:slug" element={<PythonGuideLesson />} />
               <Route path="/javascript/topics/:category" element={<TopicDetail language="javascript" />} />
               <Route path="/python/topics/:category" element={<TopicDetail language="python" />} />
-              <Route path="/javascript/practice" element={<Tasks language="javascript" />} />
-              <Route path="/python/practice" element={<Tasks language="python" />} />
+              {/* The all-questions list was folded into Learn (the topics page); old links land there. */}
+              <Route path="/javascript/practice" element={<Navigate to="/javascript" replace />} />
+              <Route path="/python/practice" element={<Navigate to="/python" replace />} />
               <Route path="/javascript/completed" element={<Tasks language="javascript" view="completed" />} />
               <Route path="/python/completed" element={<Tasks language="python" view="completed" />} />
               <Route
@@ -126,7 +129,7 @@ export default function App() {
               <Route path="/web-development/html-basics" element={<Suspense fallback={<LoadingBlock label="Opening HTML lessons…" />}><HtmlCatalog view="topics" /></Suspense>} />
               <Route path="/web-development/html-basics/:taskId" element={<Suspense fallback={<LoadingBlock label="Opening HTML lesson…" />}><WebDevelopment /></Suspense>} />
               <Route path="/topics/:category" element={<TopicDetail />} />
-              <Route path="/practice" element={<Tasks view="all" />} />
+              <Route path="/practice" element={<Navigate to="/tasks" replace />} />
               <Route path="/javascript/quiz-zone" element={<PracticeZone language="javascript" />} />
               <Route path="/javascript/quiz-zone/:section" element={<PracticeSection language="javascript" />} />
               <Route path="/python/quiz-zone" element={<PracticeZone language="python" />} />
