@@ -8,6 +8,10 @@ export const nextContestQuestion = () => api.post('/contest/next').then((r) => r
 // `choice: null` when the minute ran out.
 export const answerContest = (index, choice) => api.post('/contest/answer', { index, choice }).then((r) => r.data)
 export const fetchContestBoard = (params = {}) => api.get('/contest/leaderboard', { params }).then((r) => r.data)
+// Past contests, newest first: { contests: [{ number, date, topic, players, winner, me }], page, pages, total }.
+export const fetchContestHistory = (page = 1) => api.get('/contest/history', { params: { page } }).then((r) => r.data)
+// One past contest's questions with answers, and your run: { number, date, topic, questions, entry }.
+export const fetchPastContest = (date) => api.get(`/contest/day/${date}`).then((r) => r.data)
 
 // Admin: each day's questions.
 export const fetchContestDays = () => api.get('/admin/contest/days').then((r) => r.data)

@@ -38,6 +38,7 @@ const AdminLogs = lazy(() => import('./pages/admin/Logs'))
 const AdminEmails = lazy(() => import('./pages/admin/Emails'))
 const AdminContest = lazy(() => import('./pages/admin/Contest'))
 const Contest = lazy(() => import('./pages/Contest'))
+const ContestPast = lazy(() => import('./pages/ContestPast'))
 const PythonGuideIndex = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideIndex })))
 const PythonGuideLesson = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideLesson })))
 
@@ -98,6 +99,7 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/contest" element={<Contest />} />
+              <Route path="/contest/:date" element={<ContestPast />} />
               <Route path="/u/:id" element={<PublicProfile />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/settings/:section?" element={<Settings />} />

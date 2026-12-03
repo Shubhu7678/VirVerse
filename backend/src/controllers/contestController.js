@@ -13,6 +13,33 @@ import { pickQuestions, topicOf, TOPICS } from '../data/contest/index.js';
 const rankable = { platformRole: null, isDemo: { $ne: true } };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TOP = 20;
+const PAST_TOP = 100;
+const HISTORY_PAGE = 12;
+
+/**
+ * Contests are numbered by the days someone played, oldest first: the first day anyone played is Contest #1.
+ * A day nobody played gets no number (and today's gets the next one, as soon as it is shown).
+ */
+async function playedDates() {
+  return (await ContestEntry.distinct('date')).sort();
+}
+async function contestNumber(date) {
+  const dates = await playedDates();
+  const i = dates.indexOf(date);
+  return i >= 0 ? i + 1 : dates.filter((d) => d < date).length + 1;
+}
+
+// Entries of a day ranked for everyone to see (admins and demo accounts are left out), with their users.
+async function rankedDay(date) {
+  const entries = await ContestEntry.find({ date }).select('user points totalMs startedAt answers finishedAt').lean();
+  const users = await User.find({ _id: { $in: entries.map((e) => e.user) } }).select('name avatarUrl platformRole isDemo').lean();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const listed = entries.filter((e) => {
+    const u = byId.get(String(e.user));
+    return u && !u.platformRole && !u.isDemo;
+  });
+  return { entries, listed, ranked: rankEntries(listed), byId };
+}
 
 /**
  * A day's questions. The first time a day is asked for, 15 are picked at random from the bank and saved, so
@@ -87,6 +114,7 @@ export async function today(req, res) {
   const phase = phaseOf(window, now);
   res.json({
     date,
+    number: await contestNumber(date),
     now: new Date(now).toISOString(),
     startsAt: window.startsAt,
     endsAt: window.endsAt,
@@ -125,6 +153,13 @@ export async function start(req, res) {
   }
 }
 
+/**
+ * The contest day a run in progress belongs to. The same as today's date, except in the first minute after
+ * midnight: an answer sent at 11:59:59 PM that arrives just after 12 AM still counts for that night's contest.
+ * (No contest runs just after midnight, so this cannot mix up two runs.)
+ */
+const runDate = (now = Date.now()) => istDate(now - QUESTION_MS - GRACE_MS);
+
 const timeout = { choice: null, correct: false, ms: QUESTION_MS, points: 0 };
 
 // Records `answer` for question `index`, only if that question is still the open one. Returns the entry, or null.
@@ -146,7 +181,7 @@ async function record(entry, index, answer, total) {
  * refresh) gives the same question and deadline. A question whose minute ran out unanswered counts as a miss.
  */
 export async function next(req, res) {
-  const date = istDate();
+  const date = runDate();
   const [day, first] = await Promise.all([
     ensureDay(date),
     ContestEntry.findOne({ date, user: req.user._id }).lean(),
@@ -189,7 +224,7 @@ export async function next(req, res) {
 export async function answer(req, res) {
   const index = Number(req.body?.index);
   const choice = req.body?.choice;
-  const date = istDate();
+  const date = runDate();
   const [day, entry] = await Promise.all([
     ensureDay(date),
     ContestEntry.findOne({ date, user: req.user._id }).lean(),
@@ -221,15 +256,15 @@ export async function answer(req, res) {
  * (how many got it right and who was fastest).
  */
 export async function leaderboard(req, res) {
-  const date = req.query.date && DATE.test(req.query.date) ? req.query.date : istDate();
-  const entries = await ContestEntry.find({ date }).select('user points totalMs startedAt answers finishedAt').lean();
-  const users = await User.find({ _id: { $in: entries.map((e) => e.user) } }).select('name avatarUrl platformRole isDemo').lean();
-  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const todayDate = istDate();
+  const date = req.query.date && DATE.test(req.query.date) ? req.query.date : todayDate;
+  const past = date < todayDate;
+  const [{ entries, listed, ranked, byId }, number, day] = await Promise.all([
+    rankedDay(date),
+    contestNumber(date),
+    ContestDay.findOne({ date }).select('questions.topic').lean(),
+  ]);
   const meId = String(req.user._id);
-  const listed = entries.filter((e) => {
-    const u = byId.get(String(e.user));
-    return u && !u.platformRole && !u.isDemo;
-  });
   const row = (e, rank) => {
     const u = byId.get(String(e.user)) ?? req.user;
     return {
@@ -243,7 +278,6 @@ export async function leaderboard(req, res) {
       finished: Boolean(e.finishedAt),
     };
   };
-  const ranked = rankEntries(listed);
   const myIndex = ranked.findIndex((e) => String(e.user) === meId);
   const mine = entries.find((e) => String(e.user) === meId);
   // Not listed (an admin or demo account): show where they would be.
@@ -264,10 +298,69 @@ export async function leaderboard(req, res) {
 
   res.json({
     date,
+    number: entries.length || !past ? number : null,
+    topic: topicOf(day?.questions),
+    final: past,
     players: listed.length,
-    top: ranked.slice(0, TOP).map((e, i) => row(e, i + 1)),
+    // A finished contest shows its whole board (up to 100); a running one its top 20.
+    top: ranked.slice(0, past ? PAST_TOP : TOP).map((e, i) => row(e, i + 1)),
     me,
     ...(question && { question }),
+  });
+}
+
+/**
+ * Past contests, newest first, a page at a time: each one's number, language, how many played, the winner,
+ * and your place if you played.
+ */
+export async function history(req, res) {
+  const todayDate = istDate();
+  const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+  const all = await playedDates();
+  const past = all.filter((d) => d < todayDate).reverse();
+  const dates = past.slice((page - 1) * HISTORY_PAGE, page * HISTORY_PAGE);
+  const meId = String(req.user._id);
+  const [days, mine] = await Promise.all([
+    ContestDay.find({ date: { $in: dates } }).select('date questions.topic').lean(),
+    ContestEntry.find({ date: { $in: dates }, user: req.user._id }).select('date points answers').lean(),
+  ]);
+  const topicByDate = new Map(days.map((d) => [d.date, topicOf(d.questions)]));
+  const mineByDate = new Map(mine.map((e) => [e.date, e]));
+  const contests = await Promise.all(dates.map(async (date) => {
+    const { listed, ranked, byId } = await rankedDay(date);
+    const top = ranked[0];
+    const winner = top && byId.get(String(top.user));
+    const myEntry = mineByDate.get(date);
+    const myRank = ranked.findIndex((e) => String(e.user) === meId);
+    return {
+      date,
+      number: all.indexOf(date) + 1,
+      topic: topicByDate.get(date) ?? null,
+      players: listed.length,
+      winner: winner ? { id: String(top.user), name: winner.name, avatarUrl: winner.avatarUrl ?? null, points: top.points } : null,
+      me: myEntry ? { rank: myRank >= 0 ? myRank + 1 : null, points: myEntry.points, correct: myEntry.answers.filter((a) => a.correct).length } : null,
+    };
+  }));
+  res.json({ contests, page, pages: Math.max(1, Math.ceil(past.length / HISTORY_PAGE)), total: past.length });
+}
+
+/** A past contest's questions with their right answers and explanations, and your answers if you played. */
+export async function pastDay(req, res) {
+  const { date } = req.params;
+  if (!DATE.test(date)) return res.status(400).json({ message: 'Unknown date.' });
+  if (date >= istDate()) return res.status(404).json({ message: 'This contest is not over yet.' });
+  const [day, entry, played] = await Promise.all([
+    ContestDay.findOne({ date }).lean(),
+    ContestEntry.findOne({ date, user: req.user._id }).lean(),
+    ContestEntry.exists({ date }),
+  ]);
+  if (!day?.questions.length || !played) return res.status(404).json({ message: 'There was no contest that day.' });
+  res.json({
+    date,
+    number: await contestNumber(date),
+    topic: topicOf(day.questions),
+    questions: day.questions.map(({ text, options, answer, explain, topic }) => ({ text, options, answer, explain, topic })),
+    entry: publicEntry(entry),
   });
 }
 
@@ -308,7 +401,7 @@ export async function adminDay(req, res) {
 /** Saves a day's questions. Once someone has played that day they are locked, so the contest stays fair. */
 export async function adminSaveDay(req, res) {
   const { date } = req.params;
-  if (!DATE.test(date)) return res.status(400).json({ message: 'Unknown date.' });
+  if (!DATE.test(date) || date < istDate()) return res.status(400).json({ message: 'Only today or a later day can be changed.' });
   if (await ContestEntry.exists({ date })) return res.status(409).json({ message: 'People have already played this day, so its questions cannot change.' });
   const problem = validateQuestions(req.body?.questions);
   if (problem) return res.status(400).json({ message: problem });
@@ -337,7 +430,7 @@ export async function adminShuffleDay(req, res) {
 
 export async function adminDeleteDay(req, res) {
   const { date } = req.params;
-  if (!DATE.test(date)) return res.status(400).json({ message: 'Unknown date.' });
+  if (!DATE.test(date) || date < istDate()) return res.status(400).json({ message: 'Only today or a later day can be removed.' });
   if (await ContestEntry.exists({ date })) return res.status(409).json({ message: 'People have already played this day.' });
   await ContestDay.deleteOne({ date });
   res.json({ ok: true });

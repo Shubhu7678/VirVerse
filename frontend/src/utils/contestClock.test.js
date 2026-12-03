@@ -25,3 +25,17 @@ test('countdowns read naturally', () => {
   assert.equal(countdown(11200), '12 s')
   assert.equal(countdown(-5), '0 s')
 })
+
+test('the best score falls with a late start, and waiting has a clear cost', async () => {
+  const { bestScore, costOfWaiting, windowProgress, contestDay } = await import('./contestClock.js')
+  const startsAt = '2026-12-03T14:30:00Z'
+  const lastStartAt = '2026-12-03T18:10:00Z' // 220 minutes later
+  assert.equal(bestScore(15, 1), 1500)
+  assert.equal(bestScore(15, 0.5), 750)
+  // 10 of 220 minutes, of the 750 points the multiplier can take away
+  assert.equal(costOfWaiting(15, startsAt, lastStartAt, 10 * 60000), 34)
+  assert.equal(windowProgress(startsAt, lastStartAt, Date.parse(startsAt) - 1000), 0)
+  assert.equal(windowProgress(startsAt, lastStartAt, Date.parse('2026-12-03T16:20:00Z')), 0.5)
+  assert.equal(windowProgress(startsAt, lastStartAt, Date.parse('2026-12-03T23:00:00Z')), 1)
+  assert.equal(contestDay('2026-12-03'), 'Thu, 3 Dec')
+})
