@@ -91,3 +91,25 @@ export async function executeProgram({ code, inputs, language = 'c' }) {
   }
   return result;
 }
+
+/** The runner's live load figures, for the admin page. */
+export async function fetchStats() {
+  const base = getRunnerUrl();
+  const secret = process.env.RUNNER_SERVICE_SECRET;
+  const body = '{}';
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const nonce = randomUUID();
+  const response = await fetch(`${base}/internal/v1/stats`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-runner-timestamp': timestamp,
+      'x-runner-nonce': nonce,
+      'x-runner-signature': signRunnerRequest(secret, timestamp, nonce, body),
+    },
+    body,
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error(`The runner answered ${response.status}.`);
+  return response.json();
+}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 const TABS = [
   { id: 'students', label: 'Students', to: '/admin', tour: 'admin-students' },
   { id: 'analytics', label: 'Analytics', to: '/admin/analytics' },
+  { id: 'runner', label: 'Code runner', to: '/admin/runner' },
   { id: 'logs', label: 'Activity log', to: '/admin/logs', tour: 'admin-logs' },
   { id: 'emails', label: 'Emails', to: '/admin/emails', tour: 'admin-emails' },
 ]

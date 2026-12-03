@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import protect from '../middleware/auth.js';
 import requireAdmin from '../middleware/admin.js';
-import { analytics, stats, listStudents, getStudent, listStudentSubmissions, updateAccess, updateLevels, listLogs, updateStudent, resetStudentPassword, setStudentDisabled, deleteStudent, listEmails } from '../controllers/adminController.js';
+import { analytics, stats, listStudents, getStudent, listStudentSubmissions, updateAccess, updateLevels, listLogs, updateStudent, resetStudentPassword, setStudentDisabled, deleteStudent, listEmails, runnerStatus } from '../controllers/adminController.js';
 import { studentEditRules, handleValidation } from '../middleware/validate.js';
 
 const router = Router();
@@ -13,6 +13,7 @@ router.get('/stats', stats);
 router.get('/analytics', analytics);
 router.get('/logs', listLogs);
 router.get('/emails', listEmails);
+router.get('/runner', runnerStatus);
 router.get('/students', listStudents);
 router.get('/students/:id', getStudent);
 router.get('/students/:id/submissions', listStudentSubmissions);

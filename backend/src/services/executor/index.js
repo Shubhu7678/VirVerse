@@ -6,6 +6,7 @@ import * as docker from './drivers/docker.js';
 import * as macSandbox from './drivers/macSandbox.js';
 import * as remote from './drivers/remote.js';
 import { LIMITS } from './limits.js';
+import { recordFinished, recordLoad, recordRejected, recordStarted, statsSnapshot } from './stats.js';
 import { killProcessGroup, processMemoryMb } from './runProcess.js';
 
 let driverPromise;
@@ -42,22 +43,34 @@ export class ExecutorError extends Error {
 }
 
 // Limits how many programs run at once so one user cannot starve the host.
+// Each `job` is { language, interactive } and gets a `slotAt` time once it holds a slot.
 let active = 0;
+let activeInteractive = 0;
 const waiting = [];
 
-function acquire(signal) {
+function granted(job, requestedAt) {
+  job.slotAt = Date.now();
+  if (job.interactive) activeInteractive += 1;
+  recordStarted({ waitMs: job.slotAt - requestedAt, language: job.language });
+  recordLoad(active, waiting.length);
+}
+
+function acquire(signal, job) {
   if (signal?.aborted) {
     return Promise.reject(new ExecutorError('Execution request was cancelled.', 499));
   }
+  const requestedAt = Date.now();
   if (active < LIMITS.maxConcurrent) {
     active += 1;
+    granted(job, requestedAt);
     return Promise.resolve();
   }
   if (waiting.length >= LIMITS.maxQueued) {
+    recordRejected();
     return Promise.reject(new ExecutorError('The code runner is busy. Please try again in a moment.'));
   }
   return new Promise((resolve, reject) => {
-    const waiter = { resolve, reject, signal, abort: null };
+    const waiter = { resolve, reject, signal, abort: null, job, requestedAt };
     if (signal) {
       waiter.abort = () => {
         const index = waiting.indexOf(waiter);
@@ -67,10 +80,13 @@ function acquire(signal) {
       signal.addEventListener('abort', waiter.abort, { once: true });
     }
     waiting.push(waiter);
+    recordLoad(active, waiting.length);
   });
 }
 
-function release() {
+function release(job) {
+  if (job.interactive) activeInteractive -= 1;
+  recordFinished(Date.now() - job.slotAt);
   while (waiting.length) {
     const next = waiting.shift();
     next.signal?.removeEventListener('abort', next.abort);
@@ -78,10 +94,30 @@ function release() {
       next.reject(new ExecutorError('Execution request was cancelled.', 499));
       continue;
     }
+    granted(next.job, next.requestedAt);
     next.resolve();
     return;
   }
   active -= 1;
+}
+
+/** Load figures of the programs running in this process (the runner VM in production, the API in development). */
+export function localRunnerStats() {
+  return statsSnapshot({
+    running: active,
+    runningInteractive: activeInteractive,
+    queued: waiting.length,
+    maxConcurrent: LIMITS.maxConcurrent,
+    maxQueued: LIMITS.maxQueued,
+  });
+}
+
+/** For the admin page: the figures from wherever code actually runs. */
+export async function getRunnerStatus() {
+  const driver = await getDriver();
+  if (!driver) return { configured: false };
+  if (driver.name === 'remote') return { configured: true, driver: 'remote', ...(await driver.fetchStats()) };
+  return { configured: true, driver: driver.name, ...localRunnerStats() };
 }
 
 export function classifyRun(run) {
@@ -121,7 +157,8 @@ export async function executeProgram({ code, inputs, language = 'c', signal }) {
     }
   }
 
-  await acquire(signal);
+  const job = { language, interactive: false };
+  await acquire(signal, job);
   const workRoot = process.env.EXECUTION_WORKDIR || os.tmpdir();
   let workDir;
   try {
@@ -166,7 +203,7 @@ export async function executeProgram({ code, inputs, language = 'c', signal }) {
     }
     return { compile: { ok: true, output }, runs };
   } finally {
-    release();
+    release(job);
     if (workDir) {
       try {
         await fs.rm(workDir, { recursive: true, force: true });
@@ -188,13 +225,14 @@ export async function startInteractiveProgram({ code, onOutput, signal }) {
     throw new ExecutorError('Interactive runs must connect directly to the configured runner WebSocket.');
   }
 
-  await acquire(signal);
+  const job = { language: 'c', interactive: true };
+  await acquire(signal, job);
   let workDir;
   let released = false;
   const releaseSlot = () => {
     if (released) return;
     released = true;
-    release();
+    release(job);
   };
   try {
     const workRoot = process.env.EXECUTION_WORKDIR || os.tmpdir();

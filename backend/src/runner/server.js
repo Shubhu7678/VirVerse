@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import express from 'express';
 import helmet from 'helmet';
 import { WebSocket, WebSocketServer } from 'ws';
-import { executeProgram, ExecutorError, startInteractiveProgram } from '../services/executor/index.js';
+import { executeProgram, ExecutorError, localRunnerStats, startInteractiveProgram } from '../services/executor/index.js';
 import { MAX_CODE_LENGTH, MAX_STDIN_LENGTH } from '../services/executor/limits.js';
 import { verifyRunnerRequest } from '../services/executor/runnerProtocol.js';
 import { verifyInteractiveTicket } from '../services/executor/interactiveTickets.js';
@@ -273,6 +273,8 @@ app.use(express.json({
 }));
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+// Load figures for the admin page. Signed like /execute (body "{}"), since they describe the live service.
+app.post('/internal/v1/stats', authenticateRequest, (_req, res) => res.json(localRunnerStats()));
 app.post('/internal/v1/execute', authenticateRequest, async (req, res, next) => {
   const controller = new AbortController();
   res.once('close', () => {

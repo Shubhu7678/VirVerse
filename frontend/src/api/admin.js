@@ -11,6 +11,7 @@ export const resetStudentPassword = (id) => api.post(`/admin/students/${id}/rese
 export const setStudentDisabled = (id, disabled) => api.post(`/admin/students/${id}/${disabled ? 'disable' : 'enable'}`).then((r) => r.data)
 export const deleteStudent = (id, confirmEmail) => api.delete(`/admin/students/${id}`, { data: { confirmEmail } }).then((r) => r.data)
 export const fetchEmails = (params) => api.get('/admin/emails', { params }).then((r) => r.data)
+export const fetchRunnerStatus = () => api.get('/admin/runner').then((r) => r.data)
 export const fetchAnalytics = (days) => api.get('/admin/analytics', { params: { days } }).then((r) => r.data)
 export const setStudentLevels = (id, levels) => api.put(`/admin/students/${id}/levels`, { levels }).then((r) => r.data)
 // Makes the server fail on purpose, so an admin can check that error monitoring is connected.

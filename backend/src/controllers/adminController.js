@@ -9,6 +9,7 @@ import WebDevelopmentProgress from '../models/WebDevelopmentProgress.js';
 import { LANGUAGES, LEVELS, PRO_QUESTION_LIMIT, levelOf, tierOf } from '../services/learningAccess.js';
 import { issueResetLink } from '../services/passwordReset.js';
 import { sendMail, resetEmail } from '../services/mailer.js';
+import { getRunnerStatus } from '../services/executor/index.js';
 import { RANGES, activePerDay, buildFunnel, dayKey, fillDays, lastDays } from '../services/analytics.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -379,4 +380,14 @@ export async function analytics(req, res) {
     stops: topStops.map(([id, count]) => ({ id, count, title: titleOf.get(id)?.title ?? 'A removed question', language: titleOf.get(id)?.language ?? 'c' })),
     generatedAt: dayKey(new Date()),
   });
+}
+
+// Live load of the code runner. The figures come from the process that runs student code.
+export async function runnerStatus(_req, res) {
+  try {
+    res.json({ reachable: true, ...(await getRunnerStatus()) });
+  } catch (error) {
+    console.error('Could not read code runner stats:', error.message);
+    res.json({ reachable: false, configured: true, message: 'The code runner did not answer. It may be down or restarting.' });
+  }
 }

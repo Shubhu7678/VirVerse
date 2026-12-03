@@ -261,6 +261,21 @@ test('remote runner authenticates requests and executes C, JavaScript, Python, a
     });
   });
   assert.equal(replayMessage.type, 'error');
+
+  // The admin page's load figures: signed only, and they count the runs above (C, JS, Python, interactive).
+  const unsignedStats = await fetch(`${url}/internal/v1/stats`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(unsignedStats.status, 401);
+  const stats = await remote.fetchStats();
+  assert.equal(stats.now.running, 0);
+  assert.equal(stats.now.queued, 0);
+  assert.ok(stats.lastHour.jobs >= 6, JSON.stringify(stats.lastHour));
+  assert.ok(stats.lastHour.byLanguage.c >= 1 && stats.lastHour.byLanguage.python === 1);
+  assert.equal(stats.minutes.length, 60);
+  assert.ok(stats.host.cpus >= 1);
 });
 
 test('Vercel execution fails closed unless the remote runner is configured', async () => {
