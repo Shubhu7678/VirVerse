@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, ClipboardPaste, Lock, Plus, Shuffle, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, ClipboardPaste, Lock, Plus, Shuffle, Trash2 } from 'lucide-react'
 import AdminTabs from './AdminTabs'
-import { fetchContestDay, fetchContestDays, saveContestDay, shuffleContestDay } from '../../api/contest'
+import { fetchContestDay, fetchContestDays, planContestDays, saveContestDay, shuffleContestDay } from '../../api/contest'
 import { getErrorMessage } from '../../api/client'
 import { ErrorBlock } from '../../components/States'
 import { parseQuestions } from '../../utils/contestPaste'
@@ -123,6 +123,27 @@ export default function AdminContest() {
     } catch (e) { setMessage({ tone: 'bad', text: getErrorMessage(e, 'Could not shuffle.') }) } finally { setShuffling(false) }
   }
 
+  // Plan several days in one go, e.g. the next 5 days all C.
+  const [plan, setPlan] = useState({ topic: 'C', days: 5 })
+  const [planning, setPlanning] = useState(false)
+  const [planNote, setPlanNote] = useState(null)
+  const runPlan = async () => {
+    setPlanning(true)
+    setPlanNote(null)
+    try {
+      const r = await planContestDays(plan.topic, plan.days)
+      const name = r.topic === 'mixed' ? 'mixed' : r.topic
+      const skipped = r.skipped.length ? ` ${r.skipped.map((d) => dayLabel(d, today)).join(', ')} already played, so kept as is.` : ''
+      setPlanNote({ tone: 'good', text: `Done: ${r.planned.length} ${r.planned.length === 1 ? 'day' : 'days'} of random ${name} questions (${r.planned.map((d) => dayLabel(d, today)).join(', ')}).${skipped}` })
+      loadDays()
+      const d = await fetchContestDay(date)
+      setDay(d)
+      setQuestions(d.questions.length ? d.questions.map(toForm) : [blank()])
+    } catch (e) {
+      setPlanNote({ tone: 'bad', text: getErrorMessage(e, 'Could not plan the days.') })
+    } finally { setPlanning(false) }
+  }
+
   const parsed = paste !== null ? parseQuestions(paste) : null
   const usePaste = () => {
     const filled = questions.filter((q) => q.text.trim())
@@ -139,6 +160,24 @@ export default function AdminContest() {
         <p className="mt-1 text-[13px] text-fg-muted">Nothing to do here day to day: each day gets {MAX} questions picked at random from a bank of 300 easy ones (5 C, 5 Python, 5 JavaScript), the same for everyone, played 8 PM to 12 AM India time. Pick a language for any day (C, Python or JavaScript only) or keep it mixed, press Shuffle for a new random set, or edit any question before anyone plays.</p>
       </div>
       {error && <ErrorBlock message={error} />}
+
+      <section aria-label="Plan ahead" className={`${panel} flex flex-wrap items-center gap-x-3 gap-y-2 p-4`}>
+        <CalendarDays className="size-4 text-fg-muted" aria-hidden="true" />
+        <span className="text-[13.5px] text-fg">Plan the next</span>
+        <select value={plan.days} onChange={(e) => setPlan((p) => ({ ...p, days: Number(e.target.value) }))} aria-label="Number of days" className="h-8 rounded-lg border border-line bg-bg px-2 text-[13px] text-fg">
+          {[1, 3, 5, 7, 14].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}
+        </select>
+        <span className="text-[13.5px] text-fg">with random</span>
+        <select value={plan.topic} onChange={(e) => setPlan((p) => ({ ...p, topic: e.target.value }))} aria-label="Language" className="h-8 rounded-lg border border-line bg-bg px-2 text-[13px] text-fg">
+          {TOPICS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+        <span className="text-[13.5px] text-fg">questions</span>
+        <button type="button" onClick={runPlan} disabled={planning} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-cta px-4 text-[13px] font-medium text-cta-fg transition-colors hover:bg-cta-hover disabled:opacity-60">
+          <Shuffle className="size-3.5" aria-hidden="true" />{planning ? 'Planning…' : 'Plan'}
+        </button>
+        <p className="w-full text-[12px] text-fg-subtle">Starts today. Each day gets its own random 15. Days someone already played are not changed.</p>
+        {planNote && <p role="status" className={`w-full text-[12.5px] ${planNote.tone === 'good' ? 'text-success' : 'text-danger'}`}>{planNote.text}</p>}
+      </section>
 
       <nav aria-label="Days" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         {(days ?? []).map((d) => {

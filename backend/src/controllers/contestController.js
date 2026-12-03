@@ -428,6 +428,27 @@ export async function adminShuffleDay(req, res) {
   res.json({ date, questions: day.questions, topic: topicOf(day.questions), players: 0, locked: false });
 }
 
+/**
+ * Plans several days at once: a fresh random 15 from one language (or mixed) for today and the next days.
+ * Days someone has already played keep their questions and are reported as skipped.
+ */
+export async function adminPlanDays(req, res) {
+  const topic = req.body?.topic ?? 'mixed';
+  const count = Number(req.body?.days);
+  if (topic !== 'mixed' && !TOPICS.includes(topic)) return res.status(400).json({ message: 'Pick C, Python, JavaScript or mixed.' });
+  if (!Number.isInteger(count) || count < 1 || count > 14) return res.status(400).json({ message: 'Plan between 1 and 14 days.' });
+  const first = istDate();
+  const dates = Array.from({ length: count }, (_, i) => shiftDate(first, i));
+  const played = new Set(await ContestEntry.distinct('date', { date: { $in: dates } }));
+  const planned = dates.filter((d) => !played.has(d));
+  await Promise.all(planned.map((date) => ContestDay.updateOne(
+    { date },
+    { $set: { questions: pickQuestions(topic), updatedBy: req.user._id } },
+    { upsert: true }
+  )));
+  res.json({ topic, planned, skipped: dates.filter((d) => played.has(d)) });
+}
+
 export async function adminDeleteDay(req, res) {
   const { date } = req.params;
   if (!DATE.test(date) || date < istDate()) return res.status(400).json({ message: 'Only today or a later day can be removed.' });

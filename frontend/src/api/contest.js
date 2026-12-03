@@ -20,4 +20,6 @@ export const saveContestDay = (date, questions) => api.put(`/admin/contest/days/
 // Picks a fresh random 15 from the bank for a day nobody has played yet.
 // `topic`: 'mixed' (5 of each), or 'C', 'Python' or 'JavaScript' for all 15 from one language.
 export const shuffleContestDay = (date, topic = 'mixed') => api.post(`/admin/contest/days/${date}/shuffle`, { topic }).then((r) => r.data)
+// Fresh random questions for today and the next `days - 1` days, all from `topic`. Played days are skipped.
+export const planContestDays = (topic, days) => api.post('/admin/contest/plan', { topic, days }).then((r) => r.data)
 export const deleteContestDay = (date) => api.delete(`/admin/contest/days/${date}`).then((r) => r.data)

@@ -4,7 +4,7 @@ import { readLimiter } from '../middleware/rateLimits.js';
 import requireAdmin from '../middleware/admin.js';
 import { analytics, stats, listStudents, getStudent, listStudentSubmissions, updateAccess, updateLevels, listLogs, updateStudent, resetStudentPassword, setStudentDisabled, deleteStudent, listEmails, runnerStatus } from '../controllers/adminController.js';
 import { studentEditRules, handleValidation } from '../middleware/validate.js';
-import { adminDays, adminDay, adminSaveDay, adminShuffleDay, adminDeleteDay } from '../controllers/contestController.js';
+import { adminDays, adminDay, adminSaveDay, adminShuffleDay, adminDeleteDay, adminPlanDays } from '../controllers/contestController.js';
 
 const router = Router();
 router.use(protect, requireAdmin, readLimiter);
@@ -30,6 +30,7 @@ router.get('/contest/days', adminDays);
 router.get('/contest/days/:date', adminDay);
 router.put('/contest/days/:date', adminSaveDay);
 router.post('/contest/days/:date/shuffle', adminShuffleDay);
+router.post('/contest/plan', adminPlanDays);
 router.delete('/contest/days/:date', adminDeleteDay);
 
 export default router;
