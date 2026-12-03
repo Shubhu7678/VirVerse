@@ -24,6 +24,19 @@ const options = {
   padding: { top: 12 },
   renderLineHighlight: 'all',
   smoothScrolling: true,
+  // No always-on track down the right edge: the overview ruler is off, and the scrollbars are thin and
+  // only appear when the code is longer or wider than the editor.
+  overviewRulerLanes: 0,
+  overviewRulerBorder: false,
+  hideCursorInOverviewRuler: true,
+  scrollbar: {
+    vertical: 'auto',
+    horizontal: 'auto',
+    verticalScrollbarSize: 8,
+    horizontalScrollbarSize: 8,
+    useShadows: false,
+    alwaysConsumeMouseWheel: false,
+  },
 }
 
 export default function CodeEditor({

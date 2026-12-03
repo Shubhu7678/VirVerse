@@ -197,12 +197,16 @@ export default function AdminRunner() {
               <div className="grid gap-5 lg:grid-cols-2">
                 <section aria-label="Server" className={`${panel} space-y-4 p-5`}>
                   <div>
-                    <h3 className="text-base font-semibold text-fg">Server</h3>
-                    <p className="text-[13px] text-fg-subtle">The machine the runner is on.</p>
+                    <h3 className="text-base font-semibold text-fg">{data.driver === 'local' ? 'This computer' : 'Runner server'}</h3>
+                    <p className="text-[13px] text-fg-subtle">
+                      {data.driver === 'local'
+                        ? 'You are running the site locally, so these are your own computer’s figures, other apps included. The live site shows the runner server.'
+                        : 'The machine student code runs on. Students are only slowed down above about 90%.'}
+                    </p>
                   </div>
                   <Meter label="CPU" percent={data.host.loadPercent} detail={`${data.host.loadPercent}% of ${data.host.cpus} ${data.host.cpus === 1 ? 'core' : 'cores'}`} />
                   <Meter
-                    label="Memory"
+                    label="Memory in use"
                     percent={Math.round(((data.host.memoryTotalMb - data.host.memoryFreeMb) / data.host.memoryTotalMb) * 100)}
                     detail={`${((data.host.memoryTotalMb - data.host.memoryFreeMb) / 1024).toFixed(1)} of ${(data.host.memoryTotalMb / 1024).toFixed(1)} GB`}
                   />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { fetchTask } from '../api/tasks'
+import { fetchTask, fetchTopicSocial } from '../api/tasks'
 import { runCode, submitSolution } from '../api/execute'
 import { needsInput } from '../utils/inputDetection'
 import { getErrorMessage } from '../api/client'
@@ -124,6 +124,11 @@ function Workspace({ task, assignmentId }) {
   const setToast = (message, tone) => show(message, { tone })
 
   useEffect(() => rememberTask(user.id, task.slug, task.title), [user.id, task.slug, task.title])
+  // How many other people solved this question. Optional: the page works without it.
+  const { data: social } = useAsync(
+    () => (task.category ? fetchTopicSocial(task.language, task.category).catch(() => null) : Promise.resolve(null)),
+    `topic-social-${task.language}-${task.category}`,
+  )
 
   const changeFont = (delta) =>
     setFontSize((f) => {
@@ -184,6 +189,8 @@ function Workspace({ task, assignmentId }) {
   const [run, setRun] = useState({ running: false, runError: '', result: null })
   const [test, setTest] = useState({ submitting: false, submitError: '', submission: null })
   const [status, setStatus] = useState(task.status)
+  // The question panel's tab: the description, or how other learners solved it.
+  const [problemView, setProblemView] = useState('description')
   // Failed tries in a row on this question, and the latest one, so a stuck student can ask ChatGPT for help.
   const [stuck, setStuck] = useState({ fails: 0, attempt: null })
   // The code that was accepted. While the code is unchanged, Submit gives way to "Next question".
@@ -314,7 +321,7 @@ function Workspace({ task, assignmentId }) {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row" ref={layoutRef} style={{ '--left': `${split * 100}%` }}>
         <section data-tour="ide-problem" className={`min-h-70 overflow-auto bg-surface lg:w-(--left) lg:flex-none ${pane === 'code' ? 'max-lg:hidden' : ''}`}>
-          <ProblemPanel task={task} status={status} onAskAi={() => { openChatGpt({ task, code, attempt: stuck.attempt }); setToast('Opening ChatGPT. The message is also copied, in case you need to paste it.', 'success') }} />
+          <ProblemPanel task={task} status={status} view={problemView} onViewChange={setProblemView} social={social ? (social.tasks?.[task.slug] ?? { solvers: 0, faces: [] }) : null} onAskAi={() => { openChatGpt({ task, code, attempt: stuck.attempt }); setToast('Opening ChatGPT. The message is also copied, in case you need to paste it.', 'success') }} />
           <div className="border-t border-line p-4 lg:hidden">
             <Button type="button" onClick={() => setPane('code')} fullWidth>
               Start coding <Icon d={icons.arrow} className="size-4" />
@@ -401,15 +408,15 @@ function Workspace({ task, assignmentId }) {
           <div data-tour="ide-actions" className="flex flex-wrap items-center justify-between gap-3 border-y border-line bg-surface px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {/* Once solved, Next question is the main action and Run steps back to a quiet text button. */}
-              <Button type="button" variant={showNext ? 'ghost' : 'primary'} onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false} className={showNext ? 'px-3' : ''}>
+              <Button type="button" variant={showNext ? 'ghost' : 'secondary'} onClick={handleRun} loading={run.running} disabled={busy} fullWidth={false} className={showNext ? 'px-3' : ''}>
                 {!run.running && <Play className="size-3.5 fill-current" aria-hidden="true" />}
                 {run.running ? 'Running…' : 'Run code'}
               </Button>
               {showNext ? (
                 <NextStep task={task} nextSlug={task.nextSlug} />
               ) : (
-                <Button type="button" variant="secondary" onClick={handleSubmit} disabled={busy} fullWidth={false}>
-                  {test.submitting ? 'Submitting…' : 'Submit'}
+                <Button type="button" variant="primary" onClick={handleSubmit} loading={test.submitting} disabled={busy} fullWidth={false}>
+                  {test.submitting ? 'Checking…' : <>Submit{status !== 'completed' && <span className="ml-0.5 rounded-full bg-cta-fg/10 px-1.5 font-mono text-[11px] tabular-nums">+{({ Easy: 10, Medium: 20, Hard: 30 })[task.difficulty] ?? 10}</span>}</>}
                 </Button>
               )}
             </div>
@@ -431,7 +438,7 @@ function Workspace({ task, assignmentId }) {
             <ConsolePanel tab={tab} setTab={setTab} stdin={stdin} setStdin={(value) => { setStdin(value); setInputNotice('') }} run={run} test={test} inputNotice={inputNotice} help={<>
               {tab === 'tests' && submitFailed && <HintNudge hint={task.hint} open={hintShown} onOpen={() => setHintShown(true)} />}
               <StuckHelp task={task} code={code} attempt={stuck.attempt} fails={stuck.fails} />
-            </>} rewardCard={test.submission?.status === 'Accepted' ? <RewardCard submission={test.submission} badges={badges} /> : null} />
+            </>} rewardCard={test.submission?.status === 'Accepted' ? <RewardCard submission={test.submission} badges={badges} others={Math.max(0, (social?.tasks?.[task.slug]?.solvers ?? 0) - (task.status === 'completed' ? 1 : 0))} onSolutions={() => { setProblemView('solutions'); setPane('problem') }} /> : null} />
           </div>
         </section>
       </div>

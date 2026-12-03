@@ -7,13 +7,15 @@ import { body } from 'express-validator';
 import { signup, verifySignup, resendSignupCode, login, googleLogin, logout, me, startDemoSession, forgotPassword, resetPassword, updatePreferences } from '../controllers/authController.js';
 import { addAvatar, avatarSignature, selectAvatar } from '../controllers/avatarController.js';
 import protect from '../middleware/auth.js';
+import { accountLoginLimiter } from '../middleware/rateLimits.js';
 import { signupRules, loginRules, forgotPasswordRules, resetPasswordRules, verifySignupRules, resendSignupRules, handleValidation } from '../middleware/validate.js';
 
 const router = Router();
 
+// Per network address. A classroom shares one, so this is loose; accountLoginLimiter guards each account.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: 150,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many attempts, please try again later' },
@@ -48,7 +50,7 @@ router.post('/reset-password', authLimiter, resetPasswordRules, handleValidation
 router.post('/signup', signupLimiter, signupRules, handleValidation, signup);
 router.post('/signup/verify', authLimiter, verifySignupRules, handleValidation, verifySignup);
 router.post('/signup/resend', signupLimiter, resendSignupRules, handleValidation, resendSignupCode);
-router.post('/login', authLimiter, loginRules, handleValidation, login);
+router.post('/login', authLimiter, accountLoginLimiter, loginRules, handleValidation, login);
 router.post(
   '/google',
   authLimiter,

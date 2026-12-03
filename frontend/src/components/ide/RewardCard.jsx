@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, CircleCheck } from 'lucide-react'
+import { ArrowRight, Check, CircleCheck, Users } from 'lucide-react'
 import { fetchSubmissionActivity } from '../../api/execute'
 import useAsync from '../../hooks/useAsync'
 import { getStreak } from '../../utils/streak'
@@ -66,7 +66,19 @@ function Pill({ emoji, children }) {
  * Shown in the Test Results tab when an answer is accepted: one headline, the points counting up, the level bar
  * filling, and the streak and badges in one row. `badges` is [{ emoji, text }].
  */
-export default function RewardCard({ submission, badges = [] }) {
+/** "See how others solved it": opens the Solutions tab, now that it is unlocked. */
+function OthersLink({ onClick, others }) {
+  if (!onClick) return null
+  return (
+    <button type="button" onClick={onClick} className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg hover:underline">
+      <Users className="size-3.5" aria-hidden="true" />
+      {others > 0 ? `See how ${others} ${others === 1 ? 'other learner' : 'others'} solved it` : 'Solutions are unlocked'}
+      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+    </button>
+  )
+}
+
+export default function RewardCard({ submission, badges = [], onSolutions, others = 0 }) {
   const reward = submission.reward
   const points = useCountUp(reward?.points ?? 0)
   const activity = useAsync(fetchSubmissionActivity, `reward-activity-${submission.id}`)
@@ -81,6 +93,7 @@ export default function RewardCard({ submission, badges = [] }) {
         <div>
           <p className="text-sm font-semibold text-fg">Solved again</p>
           <p className="text-xs text-fg-muted">{tests}. You already earned the points for this one.</p>
+          <div className="mt-1.5"><OthersLink onClick={onSolutions} others={others} /></div>
         </div>
       </section>
     )
@@ -115,6 +128,7 @@ export default function RewardCard({ submission, badges = [] }) {
             {pills.map((p) => <Pill key={p.text} emoji={p.emoji}>{p.text}</Pill>)}
           </ul>
         )}
+        <OthersLink onClick={onSolutions} others={others} />
       </div>
     </section>
   )

@@ -69,6 +69,7 @@ export async function leaderboard(req, res) {
       $project: {
         name: 1,
         points: { $ifNull: ['$points', 0] },
+        contestPoints: { $ifNull: ['$contestPoints', 0] },
         level: { $ifNull: ['$level', 1] },
         avatarUrl: { $ifNull: ['$avatarUrl', null] },
         tier: TIER_EXPRESSION,
@@ -113,7 +114,7 @@ export async function leaderboard(req, res) {
         { points: req.user.points ?? 0, createdAt: { $lt: req.user.createdAt } },
       ],
     });
-    me = { rank: ahead + 1, points: req.user.points ?? 0, level: req.user.level ?? 1 };
+    me = { rank: ahead + 1, points: req.user.points ?? 0, contestPoints: req.user.contestPoints ?? 0, level: req.user.level ?? 1 };
     // The few students right around you, so the next person to pass is always in view.
     const above = Math.min(ahead, NEIGHBORS_ABOVE);
     neighborRows = await ranked(rankable, ahead - above, above + 1 + NEIGHBORS_BELOW);
@@ -125,6 +126,7 @@ export async function leaderboard(req, res) {
     rank: from + i + 1,
     name: r.name,
     points: r.points,
+    contestPoints: r.contestPoints ?? 0,
     level: r.level,
     avatarUrl: r.avatarUrl ?? null,
     tier: r.tier ?? 'free',

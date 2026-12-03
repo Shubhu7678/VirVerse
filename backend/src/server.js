@@ -21,17 +21,22 @@ import userRoutes from './routes/userRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 import practiceRoutes from './routes/practiceRoutes.js';
+import contestRoutes from './routes/contestRoutes.js';
+import { apiLimiter } from './middleware/rateLimits.js';
 import { attachInteractiveExecution } from './services/executor/interactiveSocket.js';
 
 const app = express();
 const server = createServer(app);
 attachInteractiveExecution(server);
 
+// Behind Vercel's proxy: take the visitor's address from the proxy, so limits count per visitor.
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(compression());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '64kb' }));
 app.use(cookieParser());
+app.use('/api', apiLimiter);
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
@@ -47,6 +52,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/practice', practiceRoutes);
+app.use('/api/contest', contestRoutes);
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 

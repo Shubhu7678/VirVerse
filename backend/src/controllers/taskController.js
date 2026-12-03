@@ -7,6 +7,8 @@ import { guideForQuestion } from '../data/guides/index.js';
 import { canAccessTask, hasLanguageLearningAccess, FIRST_CATEGORY, FREE_QUESTION_LIMIT } from '../services/learningAccess.js';
 import { proCutoff } from '../services/proCutoff.js';
 import { recommend } from '../services/recommendations.js';
+import { topicSocial } from '../services/topicSocial.js';
+import { communitySolutions, toggleSolutionLike, SOLUTION_SORTS } from '../services/communitySolutions.js';
 
 // Maps task id -> { status: 'completed' | 'attempted', lastAt } for the given user.
 // A task counts as completed once it has at least one Accepted submission (counted once).
@@ -115,7 +117,13 @@ const continueOf = ({ language, continueTask }) => continueTask && {
 // Progress for all languages in one round trip: counts only, no question lists or topic details.
 export async function overview(req, res) {
   const statusMap = await getStatusMap(req.user._id);
-  const lists = await Promise.all(LANGUAGES.map((l) => buildTaskList(req.user, l, statusMap)));
+  const [lists, levelRows, touched] = await Promise.all([
+    Promise.all(LANGUAGES.map((l) => buildTaskList(req.user, l, statusMap))),
+    // Every question per language and level, locked ones too (the profile's "solved of all" ring).
+    Task.aggregate([{ $group: { _id: { language: { $ifNull: ['$language', 'c'] }, difficulty: '$difficulty' }, n: { $sum: 1 } } }]),
+    Task.find({ _id: { $in: [...statusMap.keys()] } }).select('language difficulty').lean(),
+  ]);
+  const levels = levelsOf(levelRows, touched, statusMap);
   const out = {};
   for (const list of lists) {
     out[list.language] = {
@@ -123,9 +131,32 @@ export async function overview(req, res) {
       topics: list.categories.length,
       unlockedTopics: list.categories.filter((c) => !c.locked).length,
       continueTask: continueOf(list),
+      levels: levels[list.language],
     };
   }
   res.json(out);
+}
+
+const LEVELS = ['Easy', 'Medium', 'Hard'];
+
+/**
+ * Per language and level: how many questions there are, how many the learner solved and how many they tried
+ * without solving yet. `levelRows` are { _id: { language, difficulty }, n }; `touched` are the tasks the learner
+ * submitted to, with `statusMap` saying solved or attempted.
+ */
+export function levelsOf(levelRows, touched, statusMap) {
+  const out = Object.fromEntries(LANGUAGES.map((l) => [l, Object.fromEntries(LEVELS.map((d) => [d, { solved: 0, attempting: 0, total: 0 }]))]));
+  for (const { _id, n } of levelRows) {
+    const cell = out[_id.language]?.[_id.difficulty];
+    if (cell) cell.total += n;
+  }
+  for (const t of touched) {
+    const cell = out[t.language ?? 'c']?.[t.difficulty];
+    if (!cell) continue;
+    if (statusMap.get(String(t._id))?.status === 'completed') cell.solved += 1;
+    else cell.attempting += 1;
+  }
+  return out;
 }
 
 const DIFFICULTY_RANK = { Easy: 1, Medium: 2, Hard: 3 };
@@ -314,4 +345,66 @@ export async function similarTasks(req, res) {
     canOpen: (candidate) => canAccessTask(req.user, { ...candidate, language }, cutoff),
   });
   res.json({ recommendations });
+}
+
+const CATEGORY_SLUGS = {
+  c: new Set(CATEGORIES.map((c) => c.slug)),
+  javascript: new Set(JAVASCRIPT_CATEGORIES.map((c) => c.slug)),
+  python: new Set(PYTHON_CATEGORIES.map((c) => c.slug)),
+};
+
+// Who else is learning: per question how many people solved it (with a few faces), per topic how many
+// learners, the top learners and your place among them, and the latest solves. With ?category it covers one
+// topic, without it the whole language. Demo accounts and admins are left out.
+export async function topicSocialHandler(req, res) {
+  const language = req.query.language || 'c';
+  const category = req.query.category;
+  if (!LANGUAGES.includes(language) || (category !== undefined && (typeof category !== 'string' || !CATEGORY_SLUGS[language].has(category)))) {
+    return res.status(400).json({ message: 'Unknown topic.' });
+  }
+  const languageFilter = language === 'c' ? { $or: [{ language: 'c' }, { language: { $exists: false } }] } : { language };
+  const [social, scopeTasks, cutoff] = await Promise.all([
+    topicSocial(language, category ?? null, req.user._id),
+    Task.find({ ...languageFilter, ...(category && { category }) }).select('slug category order questionOrder language').lean(),
+    proCutoff(req.user, language),
+  ]);
+  // Questions the viewer cannot open stay hidden here too, like everywhere else.
+  const open = new Set(scopeTasks.filter((t) => canAccessTask(req.user, t, cutoff)).map((t) => t.slug));
+  if (category && open.size === 0) return res.status(403).json({ message: 'This topic is locked.', code: 'ACCESS_LOCKED' });
+  res.json({
+    ...social,
+    tasks: category ? Object.fromEntries(Object.entries(social.tasks).filter(([slug]) => open.has(slug))) : undefined,
+    recent: social.recent.filter((r) => open.has(r.slug)),
+  });
+}
+
+async function openTask(req, res) {
+  const task = await Task.findOne({ slug: req.params.slug }).select('slug category order questionOrder language').lean();
+  if (!task) {
+    res.status(404).json({ message: 'Task not found' });
+    return null;
+  }
+  if (!canAccessTask(req.user, task, await proCutoff(req.user, task.language ?? 'c'))) {
+    res.status(403).json({ message: 'This topic is locked.', code: 'ACCESS_LOCKED' });
+    return null;
+  }
+  return task;
+}
+
+// How other learners solved a question. Locked until the viewer has solved it themselves.
+export async function listSolutions(req, res) {
+  const sort = SOLUTION_SORTS.includes(req.query.sort) ? req.query.sort : 'liked';
+  const task = await openTask(req, res);
+  if (!task) return;
+  res.json(await communitySolutions(task, req.user, sort));
+}
+
+export async function likeSolution(req, res) {
+  const task = await openTask(req, res);
+  if (!task) return;
+  const result = await toggleSolutionLike(task, req.params.id, req.user);
+  if (result.error === 404) return res.status(404).json({ message: 'Solution not found' });
+  if (result.error === 400) return res.status(400).json({ message: 'You cannot like your own solution.' });
+  if (result.error === 403) return res.status(403).json({ message: 'Solve this question first to like solutions.' });
+  res.json(result);
 }

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import ChatMessage from '../models/ChatMessage.js';
 import User from '../models/User.js';
+import { describePaths, isPresencePath } from '../services/presence.js';
 import { logActivity } from '../services/activity.js';
 import { cloudinaryConfigured, destroyImages, isChatImage, uploadSignature } from '../services/cloudinary.js';
 import { isAdmin, tierOf } from '../services/learningAccess.js';
@@ -21,7 +22,7 @@ function reactionsOf(m, viewerId) {
 const view = (m, viewerId) => ({ id: m._id, userId: m.user, name: m.name, avatarUrl: m.avatarUrl ?? null, role: m.role ?? 'student', tier: m.tier ?? 'free', channel: m.channel ?? 'discussion', text: m.text, imageUrl: m.imageUrl ?? null, reactions: reactionsOf(m, viewerId), createdAt: m.createdAt });
 
 const ONLINE_MS = 5 * 60 * 1000;
-const ONLINE_SHOWN = 8;
+const ONLINE_SHOWN = 30;
 
 // Returns only what is new since `after`. If anything was removed meanwhile (a trim or an admin delete) the
 // client's count no longer adds up, so the whole room is sent instead and the client replaces its copy.
@@ -95,16 +96,58 @@ export async function muteUser(req, res) {
   res.json({ ok: true, until });
 }
 
-// Who is around: head counts plus a few names. "Online" means active in the last five minutes.
-export async function presence(_req, res) {
+// Who is around. "Online" means active in the last five minutes. The list is the same for everyone, so each
+// server instance keeps it for a few seconds: polling from every open page then costs one query, not one each.
+const PRESENCE_CACHE_MS = 10 * 1000;
+let presenceCache = { at: 0, data: null, pending: null };
+
+async function loadPresence() {
   const since = new Date(Date.now() - ONLINE_MS);
   const learners = { platformRole: null, isDemo: { $ne: true }, disabled: { $ne: true } };
   const [members, online, people] = await Promise.all([
     User.countDocuments(learners),
     User.countDocuments({ ...learners, lastActiveAt: { $gte: since } }),
-    User.find({ ...learners, lastActiveAt: { $gte: since } }).sort({ lastActiveAt: -1 }).limit(ONLINE_SHOWN).select('name avatarUrl').lean(),
+    User.find({ ...learners, lastActiveAt: { $gte: since } }).sort({ lastActiveAt: -1 }).limit(ONLINE_SHOWN).select('name avatarUrl activity').lean(),
   ]);
-  res.json({ members, online, people: people.map((p) => ({ id: p._id, name: p.name, avatarUrl: p.avatarUrl ?? null })) });
+  // What they are on, only if they moved there recently; otherwise just "online".
+  const doing = await describePaths(people.map((p) => (p.activity?.at >= since ? p.activity.path : null)));
+  return {
+    members,
+    online,
+    people: people.map((p, i) => ({ id: p._id, name: p.name, avatarUrl: p.avatarUrl ?? null, doing: doing[i] })),
+  };
+}
+
+async function currentPresence() {
+  if (presenceCache.data && Date.now() - presenceCache.at < PRESENCE_CACHE_MS) return presenceCache.data;
+  presenceCache.pending ??= loadPresence()
+    .then((data) => { presenceCache = { at: Date.now(), data, pending: null }; return data; })
+    .catch((err) => { presenceCache.pending = null; throw err; });
+  return presenceCache.pending;
+}
+
+export function resetPresenceCacheForTests() {
+  presenceCache = { at: 0, data: null, pending: null };
+}
+
+export async function presence(_req, res) {
+  res.json(await currentPresence());
+}
+
+/** The browser says which page it is on (every route change and every 30 s) and gets the presence list back. */
+export async function reportPresence(req, res) {
+  const path = req.body?.path;
+  if (!req.user.isDemo && isPresencePath(path)) {
+    const now = new Date();
+    req.user.activity = { path, at: now };
+    await User.updateOne({ _id: req.user._id }, { activity: { path, at: now }, lastActiveAt: now });
+    // Your own move shows straight away, without waiting for the cache.
+    if (presenceCache.data) {
+      const me = presenceCache.data.people.find((p) => String(p.id) === String(req.user._id));
+      if (me) me.doing = (await describePaths([path]))[0];
+    }
+  }
+  res.json(await currentPresence());
 }
 
 // Admin only: a short-lived signature so the browser can upload an image straight to Cloudinary.

@@ -1,4 +1,5 @@
 import {
+  Zap,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -53,6 +54,7 @@ export const icons = {
   dashboard: LayoutDashboard,
   chat: MessageSquare,
   leaderboard: Trophy,
+  contest: Zap,
   settings: Palette,
   code: Code,
   tasks: ListChecks,

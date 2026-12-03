@@ -100,6 +100,11 @@ function Standing({ me, overall, above, below, period }) {
           <div>
             <p className="text-xs text-fg-subtle">{period.value ? `Points ${period.noun}` : 'Points'}</p>
             <p className={`text-xl font-semibold tracking-tight text-fg ${mono}`}>{me.points}</p>
+            {!period.value && me.contestPoints > 0 && (
+              <p className="text-[11px] text-fg-subtle" title="One tenth of each daily contest score is added to your points">
+                <span className={mono}>{me.points - me.contestPoints}</span> from questions · <span className={mono}>⚡{me.contestPoints}</span> from contests
+              </p>
+            )}
           </div>
           <div>
             <p className="text-xs text-fg-subtle">Level</p>
@@ -265,6 +270,9 @@ function StudentsTable({ data, level, onLevelChange, page, onPage, onJump, perio
                   {e.you ? '' : gap > 0 ? `+${gap}` : gap < 0 ? `−${-gap}` : 'tied'}
                 </span>
               )}
+              {e.contestPoints > 0 && (
+                <span className={`hidden shrink-0 rounded-full bg-warn-soft px-1.5 py-0.5 text-[10.5px] text-warn sm:inline ${mono}`} title={`${e.contestPoints} of these points came from daily contests`}>⚡{e.contestPoints}</span>
+              )}
               <span className={`w-14 shrink-0 text-right text-sm font-semibold text-fg ${mono}`}>{e.points}<span className="ml-0.5 font-sans text-[11px] font-normal text-fg-subtle"> pts</span></span>
             </li>
           )
@@ -331,7 +339,7 @@ export default function Leaderboard() {
           <p className="mt-0.5 text-sm text-fg-muted">
             {periodValue
               ? `Points earned ${period.noun}. ${data?.resetsAt ? `The board resets in ${timeLeft(data.resetsAt)}.` : ''}`
-              : data?.showSolved ? 'Points and solved questions for every student.' : 'Points earned by solving questions: Easy 10, Medium 20, Hard 30.'}
+              : data?.showSolved ? 'Points and solved questions for every student.' : 'Points from solving questions (Easy 10, Medium 20, Hard 30), plus ⚡ one tenth of each daily contest score.'}
           </p>
           </div>
         </div>

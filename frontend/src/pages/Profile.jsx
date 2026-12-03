@@ -10,7 +10,9 @@ import useAsync from '../hooks/useAsync'
 import { EmptyState, ErrorBlock } from '../components/States'
 import Avatar from '../components/ui/Avatar'
 import ProgressRing from '../components/ui/ProgressRing'
-import ActivityHeatmap, { getActivitySummary } from '../components/ActivityHeatmap'
+import ActivityHeatmap from '../components/ActivityHeatmap'
+import SolvedCard from '../components/profile/SolvedCard'
+import BadgesCard, { badgesFor } from '../components/profile/BadgesCard'
 import { buttonClasses } from '../components/buttonStyles'
 import { submissionView } from '../utils/submissionView'
 import { getStreak } from '../utils/streak'
@@ -32,63 +34,6 @@ const verdictDot = {
   'Runtime Error': 'bg-danger',
   'Compilation Error': 'bg-warn',
   'Time Limit Exceeded': 'bg-warn',
-}
-
-// Milestones worked out from what you already have, so nothing needs to be stored. `have` and `goal` drive the hint.
-function achievementsFor({ solved, languagesUsed, level, bestStreak, hasPhoto }) {
-  return [
-    { emoji: '🎯', title: 'First solve', hint: 'Solve a question', have: solved, goal: 1 },
-    { emoji: '🚀', title: '10 solved', hint: 'Solve 10 questions', have: solved, goal: 10 },
-    { emoji: '💯', title: '50 solved', hint: 'Solve 50 questions', have: solved, goal: 50 },
-    { emoji: '🔥', title: '3-day streak', hint: 'Submit 3 days in a row', have: bestStreak, goal: 3 },
-    { emoji: '⚡', title: '7-day streak', hint: 'Submit 7 days in a row', have: bestStreak, goal: 7 },
-    { emoji: '🌍', title: 'Polyglot', hint: 'Solve in 2 languages', have: languagesUsed, goal: 2 },
-    { emoji: '⭐', title: 'Level 5', hint: 'Reach level 5', have: level, goal: 5 },
-    { emoji: '📸', title: 'Say cheese', hint: 'Add a profile photo', have: hasPhoto ? 1 : 0, goal: 1 },
-  ]
-}
-
-function Tile({ emoji, label, value, detail }) {
-  return (
-    <div className="rounded-xl border border-line bg-surface-2 px-4 py-3.5">
-      <p className="flex items-center gap-2 text-xs text-fg-subtle"><span aria-hidden="true">{emoji}</span> {label}</p>
-      <p className={`mt-2 text-2xl font-semibold tracking-tighter text-fg ${mono}`}>{value}</p>
-      <p className="mt-0.5 min-h-4 truncate text-xs text-fg-subtle">{detail}</p>
-    </div>
-  )
-}
-
-function Achievements({ items }) {
-  const unlocked = items.filter((item) => item.have >= item.goal).length
-  const next = items.find((item) => item.have < item.goal)
-  return (
-    <section aria-label="Achievements" className={`p-5 ${panel}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-fg">Achievements</h2>
-        <span className={`text-xs text-fg-subtle ${mono}`}>{unlocked} of {items.length}</span>
-      </div>
-      <ul className="mt-4 grid grid-cols-4 gap-2.5">
-        {items.map((item) => {
-          const done = item.have >= item.goal
-          return (
-            <li key={item.title} title={done ? item.title : `${item.hint} (${Math.min(item.have, item.goal)}/${item.goal})`}>
-              <div className={`grid aspect-square place-items-center rounded-xl border text-2xl transition-colors ${done ? 'border-line-strong bg-surface-2' : 'border-dashed border-line opacity-60'}`}>
-                <span className={done ? '' : 'opacity-40 grayscale'} aria-hidden="true">{item.emoji}</span>
-                <span className="sr-only">{item.title}: {done ? 'unlocked' : item.hint}</span>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="mt-4 text-xs text-fg-muted">
-        {next ? (
-          <>Next: <span className="font-medium text-fg">{next.emoji} {next.title}</span> · {next.hint} <span className={`text-fg-subtle ${mono}`}>({next.have}/{next.goal})</span></>
-        ) : (
-          '🎉 You have unlocked every achievement.'
-        )}
-      </p>
-    </section>
-  )
 }
 
 function LanguageProgress({ data, loading }) {
@@ -189,6 +134,9 @@ export default function Profile() {
   const learner = !user?.isAdmin
   const overview = useAsync(learner ? fetchOverview : () => Promise.resolve(null), learner ? 'overview' : 'profile-no-progress')
   const activityState = useAsync(fetchSubmissionActivity, 'profile-submission-activity')
+  // The heatmap shows the past year, or a calendar year picked from the ones since you joined.
+  const [year, setYear] = useState(null)
+  const yearState = useAsync(() => (year ? fetchSubmissionActivity(year) : Promise.resolve(null)), `profile-activity-${year ?? 'past'}`)
   const submissionsState = useAsync(() => fetchSubmissions(5), 'recent-submissions-5')
 
   const name = user?.name?.trim() || 'Learner'
@@ -202,9 +150,12 @@ export default function Profile() {
   const solved = data ? LANGUAGES.reduce((sum, [key]) => sum + (data[key]?.completed ?? 0), 0) : null
   const languagesUsed = data ? LANGUAGES.filter(([key]) => (data[key]?.completed ?? 0) > 0).length : 0
   const activity = activityState.data
-  const summary = activity ? getActivitySummary(activity.asOf, activity.activity) : null
   const streak = activity ? getStreak(activity.asOf, activity.activity) : null
-  const achievements = achievementsFor({
+  const thisYear = activity ? Number(activity.asOf.slice(0, 4)) : new Date().getUTCFullYear()
+  const firstYear = Math.min(thisYear, joinedDate && !Number.isNaN(joinedDate.getTime()) ? joinedDate.getUTCFullYear() : thisYear)
+  const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i)
+  const shownActivity = year ? yearState.data ?? (activity && { ...activity, activity: [] }) : activity
+  const badges = badgesFor({
     solved: solved ?? 0,
     languagesUsed,
     level,
@@ -278,30 +229,38 @@ export default function Profile() {
                 <div className="h-full rounded-full bg-fg transition-[width] duration-700" style={{ width: `${toNext}%` }} />
               </div>
               <p className={`mt-2 text-xs text-fg-subtle ${mono}`}>{100 - toNext} points to level {level + 1}</p>
+              {(user?.contestPoints ?? 0) > 0 && (
+                <dl className="mt-3 space-y-1 border-t border-line pt-3 text-[11.5px] text-fg-muted" aria-label="Where your points come from">
+                  <div className="flex justify-between gap-2"><dt>From questions &amp; lessons</dt><dd className={`text-fg ${mono}`}>{points - user.contestPoints}</dd></div>
+                  <div className="flex justify-between gap-2"><dt>⚡ From daily contests</dt><dd className={`text-fg ${mono}`}>{user.contestPoints}</dd></div>
+                </dl>
+              )}
             </div>
           )}
         </div>
       </section>
 
-      <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {learner && <Tile emoji="✅" label="Solved" value={solved ?? '–'} detail="questions, all languages" />}
-        {learner && <Tile emoji="🔥" label="Day streak" value={streak ? streak.current : '–'} detail={streak ? `Best ${Math.max(streak.longest, streak.current)} days` : ' '} />}
-        <Tile emoji="📬" label="Submissions" value={summary ? summary.submissions : '–'} detail="In the last year" />
-        <Tile emoji="📅" label="Active days" value={summary ? summary.activeDays : '–'} detail="In the last year" />
-      </section>
+      {learner && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <SolvedCard overview={data} loading={overview.loading} />
+          <BadgesCard badges={badges} />
+        </div>
+      )}
       {learner && overview.error && <ErrorBlock message={overview.error} />}
+
+      {activityState.loading && <div className="skeleton h-56 rounded-2xl" role="status" aria-label="Loading your activity" />}
+      {activityState.error && <ErrorBlock message={activityState.error} />}
+      {shownActivity && (
+        <ActivityHeatmap {...shownActivity} year={year} years={years} onYear={setYear} current={streak?.current ?? null} loading={Boolean(year) && yearState.loading} />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6">
-          {activityState.loading && <div className="skeleton h-52 rounded-2xl" role="status" aria-label="Loading your activity" />}
-          {activityState.error && <ErrorBlock message={activityState.error} />}
-          {activity && <ActivityHeatmap {...activity} />}
           <RecentSubmissions {...submissionsState} />
         </div>
 
         {learner && (
           <div className="grid gap-6 md:max-lg:grid-cols-2 lg:block lg:space-y-6">
-            <Achievements items={achievements} />
             <LanguageProgress data={data} loading={overview.loading} />
             <div className="md:max-lg:col-span-2"><AccessCard unlocked={user?.unlockedLanguages ?? []} pro={user?.proLanguages ?? []} /></div>
           </div>

@@ -1,4 +1,8 @@
+import { execFile } from 'node:child_process';
 import os from 'node:os';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
 
 // In-memory load figures for the admin "Code runner" page. They live in the process that runs the code
 // (the runner VM in production), so they reset when it restarts. Nothing here is about who ran what.
@@ -50,7 +54,27 @@ export function recordLoad(running, queued) {
   peak.queued = Math.max(peak.queued, queued);
 }
 
-export function statsSnapshot({ running, runningInteractive, queued, maxConcurrent, maxQueued }, now = Date.now()) {
+/**
+ * Memory that programs can still get, in MB. On Linux Node already reports this (MemAvailable). On macOS it
+ * reports only completely unused pages, which is always near zero because macOS keeps the rest as cache, so
+ * add the pages it hands back on demand (inactive, speculative, purgeable).
+ */
+export async function availableMemoryMb() {
+  if (process.platform === 'darwin') {
+    try {
+      const { stdout } = await run('vm_stat', [], { timeout: 2_000 });
+      const pageSize = Number(stdout.match(/page size of (\d+) bytes/)?.[1]) || 4096;
+      const pages = (name) => Number(stdout.match(new RegExp(`Pages ${name}:\\s+(\\d+)`))?.[1] ?? 0);
+      const free = pages('free') + pages('inactive') + pages('speculative') + pages('purgeable');
+      if (free > 0) return Math.round((free * pageSize) / 1024 / 1024);
+    } catch {
+      // Fall back to Node's figure below.
+    }
+  }
+  return Math.round(os.freemem() / 1024 / 1024);
+}
+
+export function statsSnapshot({ running, runningInteractive, queued, maxConcurrent, maxQueued, memoryFreeMb }, now = Date.now()) {
   const current = minuteOf(now);
   const series = [];
   for (let i = KEEP_MINUTES - 1; i >= 0; i -= 1) {
@@ -96,7 +120,8 @@ export function statsSnapshot({ running, runningInteractive, queued, maxConcurre
       cpus,
       loadPercent: Math.round((os.loadavg()[0] / cpus) * 100),
       memoryTotalMb: Math.round(os.totalmem() / 1024 / 1024),
-      memoryFreeMb: Math.round(os.freemem() / 1024 / 1024),
+      memoryFreeMb: memoryFreeMb ?? Math.round(os.freemem() / 1024 / 1024),
+      platform: process.platform,
       uptimeSeconds: Math.round((now - startedAt) / 1000),
     },
   };

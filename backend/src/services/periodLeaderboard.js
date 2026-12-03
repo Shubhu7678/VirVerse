@@ -18,15 +18,17 @@ export function periodWindow(period, now = new Date()) {
 // Points are only stored as a running total, so a period's points are rebuilt from the "question completed"
 // log: each entry is one first-time solve, worth what that question pays.
 export async function pointsSince(start) {
-  const logs = await ActivityLog.find({ type: 'question.completed', createdAt: { $gte: start }, target: { $ne: null } })
-    .select('target meta').lean();
-  const slugs = [...new Set(logs.filter((l) => l.meta?.language !== 'html').map((l) => l.meta?.task))];
+  const logs = await ActivityLog.find({ type: { $in: ['question.completed', 'contest.completed'] }, createdAt: { $gte: start }, target: { $ne: null } })
+    .select('type target meta').lean();
+  const slugs = [...new Set(logs.filter((l) => l.type !== 'contest.completed' && l.meta?.language !== 'html').map((l) => l.meta?.task))];
   const tasks = slugs.length ? await Task.find({ slug: { $in: slugs } }).select('slug difficulty').lean() : [];
   const worth = new Map(tasks.map((t) => [t.slug, POINTS_BY_DIFFICULTY[t.difficulty] ?? 0]));
 
   const totals = new Map();
   for (const log of logs) {
-    const points = log.meta?.language === 'html' ? HTML_TASK_POINTS : worth.get(log.meta?.task) ?? 0;
+    // A finished daily contest adds the bonus it gave (one tenth of its score).
+    const points = log.type === 'contest.completed' ? Number(log.meta?.bonus) || 0
+      : log.meta?.language === 'html' ? HTML_TASK_POINTS : worth.get(log.meta?.task) ?? 0;
     totals.set(String(log.target), (totals.get(String(log.target)) ?? 0) + points);
   }
   return totals;

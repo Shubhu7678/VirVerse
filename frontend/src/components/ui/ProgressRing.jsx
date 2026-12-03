@@ -27,7 +27,7 @@ export default function ProgressRing({ percent, size = 40, stroke = 3, label, ch
           className={`transition-[stroke-dashoffset] duration-700 ${value >= 100 ? 'stroke-success' : 'stroke-fg'}`}
         />
       </svg>
-      {children && <span className="absolute font-mono text-[10px] font-medium tabular-nums text-fg">{children}</span>}
+      {children != null && <span className="absolute inset-0 grid place-items-center font-mono text-[10px] font-medium tabular-nums text-fg">{children}</span>}
     </div>
   )
 }

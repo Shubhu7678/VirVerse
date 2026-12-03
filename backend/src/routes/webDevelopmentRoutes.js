@@ -4,6 +4,7 @@ import { body, param } from 'express-validator';
 import { getHtmlProgress, listHtmlProgress, saveHtmlProgress } from '../controllers/webDevelopmentController.js';
 import { HTML_TASK_IDS } from '../models/WebDevelopmentProgress.js';
 import protect from '../middleware/auth.js';
+import { readLimiter } from '../middleware/rateLimits.js';
 import { handleValidation } from '../middleware/validate.js';
 
 const router = Router();
@@ -25,7 +26,7 @@ const saveRules = [
     .toBoolean(),
 ];
 
-router.use(protect);
+router.use(protect, readLimiter);
 router.get('/html/progress', listHtmlProgress);
 router.get('/html/progress/:taskId', taskIdRule, handleValidation, getHtmlProgress);
 router.put('/html/progress/:taskId', saveLimiter, taskIdRule, saveRules, handleValidation, saveHtmlProgress);

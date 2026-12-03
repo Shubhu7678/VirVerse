@@ -1,10 +1,16 @@
+import { useEffect, useRef } from 'react'
+import { ChevronDown, Info } from 'lucide-react'
+import { getStreak } from '../utils/streak'
+import { monthsOf } from '../utils/calendarMonths'
+
 const mono = 'font-mono tabular-nums'
 const panel = 'rounded-2xl border border-line bg-surface'
 
 const dateKey = (date) => date.toISOString().slice(0, 10)
+const utc = (key) => new Date(`${key}T00:00:00.000Z`)
 
 export function getActivitySummary(asOf, activity) {
-  const todayUtc = new Date(`${asOf}T00:00:00.000Z`)
+  const todayUtc = utc(asOf)
   const rangeStart = new Date(todayUtc)
   rangeStart.setUTCDate(rangeStart.getUTCDate() - 364)
   const startKey = dateKey(rangeStart)
@@ -17,108 +23,99 @@ export function getActivitySummary(asOf, activity) {
   }
 }
 
-// Five steps of the accent colour, so the heatmap follows the light and dark themes.
+// Five steps of green, the theme's colour for "done", in light and dark.
 const levelClass = (count) => {
   if (!count) return 'bg-inset'
-  if (count === 1) return 'bg-accent/25'
-  if (count === 2) return 'bg-accent/50'
-  if (count === 3) return 'bg-accent/75'
-  return 'bg-accent'
+  if (count === 1) return 'bg-success/30'
+  if (count === 2) return 'bg-success/50'
+  if (count <= 4) return 'bg-success/75'
+  return 'bg-success'
 }
 
-/** A year of submissions as a GitHub-style grid. Takes `{ asOf, activity }` from the activity endpoint. */
-export default function ActivityHeatmap({ asOf, activity, variant = 'own' }) {
+/**
+ * Submissions as a calendar grid, one block per month. Takes `{ asOf, activity }` from the activity endpoint.
+ * On your own profile it can switch years (`years`, `year`, `onYear`) and shows your `current` streak.
+ */
+export default function ActivityHeatmap({ asOf, activity, variant = 'own', year = null, years = [], onYear, current = null, loading = false }) {
   // On someone else's profile only active or not is shown, never how many questions.
   const publicView = variant === 'public'
-  const todayUtc = new Date(`${asOf}T00:00:00.000Z`)
-  const rangeStart = new Date(todayUtc)
-  rangeStart.setUTCDate(rangeStart.getUTCDate() - 364)
-  const gridStart = new Date(rangeStart)
-  gridStart.setUTCDate(gridStart.getUTCDate() - gridStart.getUTCDay())
-  const activityByDate = new Map(activity.map(({ date, count }) => [date, count]))
-  const weeks = []
-  const cursor = new Date(gridStart)
+  // On a narrow screen the grid scrolls sideways: start at the latest days, not the oldest.
+  const scrollRef = useRef(null)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [year, asOf])
+  const { months, startKey, endKey } = monthsOf(asOf, year)
+  const inRange = activity.filter(({ date }) => date >= startKey && date <= endKey)
+  const counts = new Map(inRange.map(({ date, count }) => [date, count]))
+  const total = inRange.reduce((n, { count }) => n + count, 0)
+  const activeDays = inRange.filter(({ count }) => count > 0).length
+  const maxStreak = getStreak(asOf, inRange).longest
+  const period = year ? `in ${year}` : 'in the past year'
 
-  while (cursor <= todayUtc) {
-    const week = []
-    for (let day = 0; day < 7; day += 1) {
-      const date = new Date(cursor)
-      const key = dateKey(date)
-      const inRange = date >= rangeStart && date <= todayUtc
-      week.push({ date, key, count: inRange ? activityByDate.get(key) ?? 0 : 0, inRange })
-      cursor.setUTCDate(cursor.getUTCDate() + 1)
-    }
-    weeks.push(week)
-  }
-
-  const { submissions: yearTotal, activeDays } = getActivitySummary(asOf, activity)
-  // A month that only has a sliver of its first week in view gets no label, so it cannot sit on top of the next one.
-  const firstMonth = weeks[0][0].date.getUTCMonth()
-  const firstMonthWeeks = weeks.findIndex((week) => week[0].date.getUTCMonth() !== firstMonth)
-  const monthLabels = weeks.map((week, index) => {
-    const month = week[0].date.getUTCMonth()
-    if (index === 0 && firstMonthWeeks !== -1 && firstMonthWeeks < 3) return ''
-    return index === 0 || month !== weeks[index - 1][0].date.getUTCMonth()
-      ? new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(week[0].date)
-      : ''
-  })
-  const formatDate = (date) => new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date)
-
-  const label = (count, date) => (publicView ? `${count ? 'Active' : 'No activity'} on ${formatDate(date)}` : `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}`)
+  const formatDate = (date) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date)
+  const label = (count, date) => (publicView
+    ? `${count ? 'Active' : 'No activity'} on ${formatDate(date)}`
+    : `${count} ${count === 1 ? 'submission' : 'submissions'} on ${formatDate(date)}`)
 
   return (
     <section aria-label="Learning activity" className={`p-5 ${panel}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-sm font-medium text-fg">
-          {publicView
-            ? <><span className={mono}>{activeDays}</span> active day{activeDays === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span></>
-            : <><span className={mono}>{yearTotal}</span> submission{yearTotal === 1 ? '' : 's'} <span className="font-normal text-fg-subtle">in the last year</span></>}
-        </h2>
-        {!publicView && <p className={`text-xs text-fg-subtle ${mono}`}>{activeDays} active day{activeDays === 1 ? '' : 's'}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-[15px] text-fg-muted">
+            {publicView
+              ? <><span className={`text-xl font-semibold text-fg ${mono}`}>{activeDays}</span> active {activeDays === 1 ? 'day' : 'days'} {period}</>
+              : <><span className={`text-xl font-semibold text-fg ${mono}`}>{total}</span> {total === 1 ? 'submission' : 'submissions'} {period}</>}
+            <span title="Every Run-checked submit and finished HTML lesson counts, in UTC days." className="text-fg-subtle"><Info className="size-3.5" aria-hidden="true" /></span>
+          </h2>
+          {!publicView && (
+            <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-fg-muted">
+              <div className="flex gap-1.5"><dt>Active days:</dt><dd className={`font-semibold text-fg ${mono}`}>{activeDays}</dd></div>
+              <div className="flex gap-1.5"><dt>Max streak:</dt><dd className={`font-semibold text-fg ${mono}`}>{maxStreak}</dd></div>
+              {current !== null && <div className="flex gap-1.5"><dt>Current streak:</dt><dd className={`font-semibold ${current > 0 ? 'text-success' : 'text-fg'} ${mono}`}>{current > 0 ? `🔥 ${current}` : 0}</dd></div>}
+            </dl>
+          )}
+        </div>
+        {onYear && years.length > 0 && (
+          <label className="relative">
+            <span className="sr-only">Year</span>
+            <select value={year ?? ''} onChange={(e) => onYear(e.target.value ? Number(e.target.value) : null)}
+              className="h-8 cursor-pointer appearance-none rounded-lg border border-line bg-surface-2 pr-8 pl-3 text-[12.5px] font-medium text-fg transition-colors hover:border-line-strong">
+              <option value="">Past year</option>
+              {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+          </label>
+        )}
       </div>
-      <div className="mt-4 overflow-x-auto pb-1" role="region" aria-label="Submission activity over the last year" tabIndex={0}>
-        <div className="min-w-[720px]">
-          <div className="mb-1.5 grid grid-cols-[2rem_1fr] gap-2">
-            <span aria-hidden="true" />
-            <div className="grid" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
-              {monthLabels.map((label, index) => <span key={index} className="h-4 text-xs text-fg-subtle">{label}</span>)}
+
+      <div ref={scrollRef} className={`mt-4 overflow-x-auto pb-1 transition-opacity ${loading ? 'opacity-50' : ''}`} role="region" aria-label={`Submission activity ${period}`} tabIndex={0}>
+        <div className="flex min-w-max justify-between gap-2">
+          {months.map((m, i) => (
+            <div key={`${m.label}-${i}`} className="flex flex-col items-center gap-1.5">
+              <div className="grid grid-flow-col grid-rows-7 gap-[3px]">
+                {m.cells.map((cell, j) => {
+                  if (!cell) return <span key={`b${j}`} className="size-[11px]" aria-hidden="true" />
+                  const count = counts.get(cell.key) ?? 0
+                  if (cell.future) return <span key={cell.key} className="size-[11px] rounded-[2.5px] bg-inset/50" aria-hidden="true" />
+                  return (
+                    <span key={cell.key} role="img" title={label(count, cell.date)} aria-label={label(count, cell.date)}
+                      className={`size-[11px] rounded-[2.5px] ${levelClass(publicView && count ? 5 : count)} ${cell.key === asOf ? 'ring-1 ring-fg/60' : ''}`} />
+                  )
+                })}
+              </div>
+              <span className="h-4 text-[11.5px] text-fg-subtle">{m.label}</span>
             </div>
-          </div>
-          <div className="grid grid-cols-[2rem_1fr] gap-2">
-            <div className="grid grid-rows-7 text-xs text-fg-subtle">
-              {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((label, index) => <span key={index} className="flex h-3 items-center">{label}</span>)}
-            </div>
-            <div className="grid gap-x-1" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
-              {weeks.map((week, weekIndex) => (
-                <div key={weekIndex} className="grid grid-rows-7 gap-y-1">
-                  {week.map(({ date, key, count, inRange }) => (
-                    <span
-                      key={key}
-                      role="img"
-                      title={inRange ? label(count, date) : undefined}
-                      aria-label={inRange ? label(count, date) : undefined}
-                      className={`size-3 rounded-[2px] ${inRange ? levelClass(publicView && count ? 4 : count) : 'invisible'}`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
+      <div className="mt-2 flex items-center justify-end gap-1.5 text-[11.5px] text-fg-subtle">
         <span className="mr-1">{publicView ? 'Inactive' : 'Less'}</span>
-        {(publicView ? [0, 4] : [0, 1, 2, 3, 4]).map((count) => (
-          <span key={count} aria-hidden="true" className={`size-3 rounded-[2px] ${levelClass(count)}`} />
+        {(publicView ? [0, 5] : [0, 1, 2, 3, 5]).map((count) => (
+          <span key={count} aria-hidden="true" className={`size-[11px] rounded-[2.5px] ${levelClass(count)}`} />
         ))}
         <span className="ml-1">{publicView ? 'Active' : 'More'}</span>
       </div>
     </section>
   )
 }
-

@@ -23,6 +23,8 @@ const submissionSchema = new mongoose.Schema(
 
 submissionSchema.index({ user: 1, task: 1, status: 1 });
 submissionSchema.index({ user: 1, createdAt: -1 });
+// Who solved a question (the topic page's "N solved" counts).
+submissionSchema.index({ task: 1, status: 1 });
 submissionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export default mongoose.model('Submission', submissionSchema);

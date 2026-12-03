@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { body } from 'express-validator';
-import { deleteMessage, imageUploadSignature, listMessages, muteUser, presence, reactToMessage, sendMessage, unreadCount } from '../controllers/chatController.js';
+import { deleteMessage, imageUploadSignature, listMessages, muteUser, presence, reactToMessage, reportPresence, sendMessage, unreadCount } from '../controllers/chatController.js';
 import protect from '../middleware/auth.js';
 import requireAdmin from '../middleware/admin.js';
 import { handleValidation } from '../middleware/validate.js';
@@ -22,6 +22,9 @@ const reactLimiter = rateLimit({ windowMs: 60 * 1000, limit: 40, keyGenerator: p
 router.post('/:id/react', protect, reactLimiter, reactToMessage);
 router.get('/unread', protect, readLimiter, unreadCount);
 router.get('/presence', protect, readLimiter, presence);
+// Sent on every page change and every 30 s from each open tab, so it has its own allowance.
+const presenceLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, keyGenerator: perUser, standardHeaders: true, legacyHeaders: false, message: { message: 'Slow down for a moment.' } });
+router.post('/presence', protect, presenceLimiter, reportPresence);
 router.delete('/:id', protect, deleteMessage);
 router.post('/mute/:userId', protect, requireAdmin, muteUser);
 

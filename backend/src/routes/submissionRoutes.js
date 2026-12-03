@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { body } from 'express-validator';
 import { createSubmission, listSubmissionActivity, listSubmissions } from '../controllers/submissionController.js';
 import protect from '../middleware/auth.js';
+import { readLimiter } from '../middleware/rateLimits.js';
 import { handleValidation } from '../middleware/validate.js';
 import { MAX_CODE_LENGTH } from '../services/executor/limits.js';
 
@@ -28,8 +29,8 @@ const rules = [
 ];
 
 router.use(protect);
-router.get('/activity', listSubmissionActivity);
-router.get('/', listSubmissions);
+router.get('/activity', readLimiter, listSubmissionActivity);
+router.get('/', readLimiter, listSubmissions);
 router.post('/', submitLimiter, rules, handleValidation, createSubmission);
 
 export default router;

@@ -18,9 +18,16 @@ export const fetchTaskSummary = (language = 'c', resumeSlug) =>
 // Categories plus just one topic's questions.
 export const fetchTopicTasks = (language = 'c', category) =>
   api.get('/tasks', { params: { language, category } }).then((r) => r.data)
+// Who else is learning a topic: solver counts per question, top learners and the latest solves.
+export const fetchTopicSocial = (language = 'c', category) =>
+  api.get('/tasks/social', { params: { language, category } }).then((r) => r.data)
 // Progress counts for every language in one call.
 export const fetchOverview = () => api.get('/tasks/overview').then((r) => r.data)
 export const fetchTask = (slug) => api.get(`/tasks/${slug}`).then((r) => r.data.task)
 export const fetchTaskSolution = (slug) => api.get(`/tasks/${slug}/solution`).then((r) => r.data)
 // Questions to try after this one: [{ slug, title, difficulty, category, language, reason }].
 export const fetchSimilarTasks = (slug) => api.get(`/tasks/${slug}/similar`).then((r) => r.data.recommendations)
+// How other learners solved a question: { locked, count, faces } before you solve it, else { locked: false, count, mine, solutions }.
+export const fetchSolutions = (slug, sort = 'liked') => api.get(`/tasks/${slug}/solutions`, { params: { sort } }).then((r) => r.data)
+// Likes or unlikes someone's solution: { liked, likes }.
+export const likeSolution = (slug, id) => api.post(`/tasks/${slug}/solutions/${id}/like`).then((r) => r.data)

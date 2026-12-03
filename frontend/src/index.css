@@ -137,8 +137,18 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Visible keyboard focus everywhere */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Visible keyboard focus on buttons and links. In the base layer, so a component's own focus style wins. */
+@layer base {
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Text fields count as "focus-visible" on every click, so a box would flash around them each time.
+     They show focus with their own border (or the border of the pill around them) instead. */
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='button'], [type='submit']):focus-visible,
+  textarea:focus-visible,
+  [contenteditable]:focus-visible,
+  .cm-content:focus-visible {
+    outline: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -148,6 +158,10 @@ body {
 .animate-pop { animation: vv-pop .18s ease-out; }
 @keyframes vv-toast-in { 0% { transform: translateY(-10px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
 .animate-toast { animation: vv-toast-in .2s ease-out; }
+/* A side panel sliding in from the right, over a fading backdrop. */
+@keyframes vv-slide-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.animate-slide-in { animation: vv-slide-in .22s cubic-bezier(.2,.75,.25,1); }
+.animate-fade { animation: vv-fade .2s ease-out; }
 @keyframes vv-profile-enter { 0% { transform: translateY(10px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
 .profile-enter { animation: vv-profile-enter .45s cubic-bezier(.2,.75,.25,1) both; }
 
@@ -337,3 +351,13 @@ h1, h2 { font-family: var(--font-display); }
 .sidebar-scroll::-webkit-scrollbar { width: 4px; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 9999px; }
 .sidebar-scroll:hover::-webkit-scrollbar-thumb { background: rgb(128 128 128 / 0.35); }
+
+/* Code colours for read-only code (the Solutions tab), light and dark. */
+:root { --tok-kw: #a626a4; --tok-str: #3f8f3e; --tok-num: #986801; --tok-com: #8e8e93; --tok-fn: #2f6fe0; --tok-pre: #b0560a; }
+.dark { --tok-kw: #c678dd; --tok-str: #98c379; --tok-num: #d19a66; --tok-com: #7f848e; --tok-fn: #61afef; --tok-pre: #e5c07b; }
+.tok-kw { color: var(--tok-kw); }
+.tok-str { color: var(--tok-str); }
+.tok-num { color: var(--tok-num); }
+.tok-com { color: var(--tok-com); font-style: italic; }
+.tok-fn { color: var(--tok-fn); }
+.tok-pre { color: var(--tok-pre); }

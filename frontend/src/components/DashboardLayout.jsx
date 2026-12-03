@@ -1,9 +1,12 @@
 import PlanBadge from '../components/PlanBadge'
+import { contestLive as isContestLive } from '../utils/contestClock'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, CircleHelp, LogOut, Search } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import useChatUnread from '../hooks/useChatUnread'
+import usePresence, { reportPage } from '../hooks/usePresence'
+import OnlinePeople from './OnlinePeople'
 import { useTheme } from '../context/ThemeContext'
 import { Logo } from './AuthLayout'
 import Icon, { icons } from './Icon'
@@ -107,6 +110,11 @@ function NavItems({ items, close }) {
             <>
               <span className={tileClass(active)}><Icon d={item.icon} className="size-4" /></span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.live && (
+                <span className="inline-flex h-5 items-center gap-1 rounded-full bg-danger-soft px-1.5 text-[10px] font-bold tracking-wide text-danger" aria-label="Live now">
+                  <span className="size-1.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />LIVE
+                </span>
+              )}
               {item.badge > 0 && (
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-cta px-1.5 font-mono text-[11px] font-semibold text-cta-fg tabular-nums" aria-label={`${item.badge >= 10 ? '10 or more' : item.badge} new messages`}>
                   {item.badge >= 10 ? '9+' : item.badge}
@@ -227,6 +235,12 @@ function ProfileCard({ user, isAdmin, streak, close }) {
 }
 
 function Sidebar({ user, logout, isAdmin, close, onSearch, chatUnread = 0, drawer = false }) {
+  // 8 PM to 12 AM India time: the contest link says LIVE. Checked once a minute.
+  const [contestLive, setContestLive] = useState(() => isContestLive())
+  useEffect(() => {
+    const id = setInterval(() => setContestLive(isContestLive()), 60000)
+    return () => clearInterval(id)
+  }, [])
   const { pathname } = useLocation()
   const learner = !isAdmin
   // The same requests the dashboard makes, so they are shared and usually already cached.
@@ -279,6 +293,7 @@ function Sidebar({ user, logout, isAdmin, close, onSearch, chatUnread = 0, drawe
         <GroupLabel>Community</GroupLabel>
         <NavItems
           items={[
+            { label: 'Daily contest', to: '/contest', icon: icons.contest, live: contestLive },
             { label: 'Leaderboard', to: '/leaderboard', icon: icons.leaderboard, tour: 'leaderboard' },
             { label: 'Community chat', to: '/chat', icon: icons.chat, badge: chatUnread },
             // Completed questions live inside this page too (see ProgressTabs), so it stays highlighted there.
@@ -311,6 +326,7 @@ const iconButton =
 export default function DashboardLayout() {
   const { user, logout, isAdmin } = useAuth()
   const chatUnread = useChatUnread(user?.id)
+  const presence = usePresence()
   const { theme, toggle } = useTheme()
   const [open, setOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -343,6 +359,8 @@ export default function DashboardLayout() {
 
   // Each page opens at the top rather than keeping the previous page's scroll offset.
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
+  // Lets others see what you are learning ("Solving …"); the server decides what each page is called.
+  useEffect(() => { reportPage(location.pathname) }, [location.pathname])
   const [tourOpen, setTourOpen] = useState(false)
   const tourKey = `virvese:tour:${user?.id}`
   // The welcome tour runs once; the ? button explains whichever page is open.
@@ -383,6 +401,7 @@ export default function DashboardLayout() {
     { label: 'Dashboard', to: '/dashboard' },
     ...sections.flatMap((section) => section.children.filter((child) => child.to).map((child) => ({ ...child, label: `${section.label} · ${child.label}` }))),
     { label: 'Completed', to: '/completed' },
+    { label: 'Daily contest', to: '/contest' },
     { label: 'Leaderboard', to: '/leaderboard' },
     { label: 'Community chat', to: '/chat' },
     { label: 'Submissions', to: '/submissions' },
@@ -421,6 +440,7 @@ export default function DashboardLayout() {
 
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium tracking-tight text-fg">{pageTitle}</h1>
 
+          <OnlinePeople presence={presence} meId={String(user?.id ?? '')} />
           <Tooltip label="What is on this page?">
             <button onClick={startPageTour} className={iconButton} aria-label="Explain this page">
               <CircleHelp className="size-4" strokeWidth={1.75} aria-hidden="true" />

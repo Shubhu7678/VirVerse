@@ -6,7 +6,7 @@ import * as docker from './drivers/docker.js';
 import * as macSandbox from './drivers/macSandbox.js';
 import * as remote from './drivers/remote.js';
 import { LIMITS } from './limits.js';
-import { recordFinished, recordLoad, recordRejected, recordStarted, statsSnapshot } from './stats.js';
+import { availableMemoryMb, recordFinished, recordLoad, recordRejected, recordStarted, statsSnapshot } from './stats.js';
 import { killProcessGroup, processMemoryMb } from './runProcess.js';
 
 let driverPromise;
@@ -102,8 +102,9 @@ function release(job) {
 }
 
 /** Load figures of the programs running in this process (the runner VM in production, the API in development). */
-export function localRunnerStats() {
+export async function localRunnerStats() {
   return statsSnapshot({
+    memoryFreeMb: await availableMemoryMb(),
     running: active,
     runningInteractive: activeInteractive,
     queued: waiting.length,
@@ -117,7 +118,7 @@ export async function getRunnerStatus() {
   const driver = await getDriver();
   if (!driver) return { configured: false };
   if (driver.name === 'remote') return { configured: true, driver: 'remote', ...(await driver.fetchStats()) };
-  return { configured: true, driver: driver.name, ...localRunnerStats() };
+  return { configured: true, driver: driver.name, ...(await localRunnerStats()) };
 }
 
 export function classifyRun(run) {

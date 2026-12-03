@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, CircleCheck, Info, Keyboard, Lightbulb, SquareTerminal, Trash2 } from 'lucide-react'
+import { Check, CircleCheck, CircleX, Clock, Copy, Info, Keyboard, Lightbulb, Play, SquareTerminal, Trash2, TriangleAlert } from 'lucide-react'
 import Spinner from '../Spinner'
 import { getHint } from '../../utils/diagnostics'
 import { explainCompilerOutput } from '../../utils/friendlyErrors'
@@ -11,42 +11,87 @@ const tabs = [
   { id: 'tests', label: 'Test Results' },
 ]
 
-const good = 'bg-success-soft text-success'
-const bad = 'bg-danger-soft text-danger'
-const warn = 'bg-warn-soft text-warn'
-
-const verdictStyle = {
-  Success: good,
-  Accepted: good,
-  Passed: good,
-  'Wrong Answer': bad,
-  'Compilation Error': bad,
-  'Runtime Error': bad,
-  'Time Limit Exceeded': warn,
-  'Output Limit Exceeded': warn,
-  'Memory Limit Exceeded': warn,
-  'Not Run': 'bg-surface-2 text-fg-muted',
-}
-
-function Verdict({ label }) {
+function CopyText({ text }) {
+  const [copied, setCopied] = useState(false)
+  if (!text) return null
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1200)
+    } catch { /* the text can still be selected by hand */ }
+  }
   return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-        verdictStyle[label] || warn
-      }`}
-    >
-      {label === 'Success' ? 'Ran successfully' : label}
-    </span>
+    <button type="button" onClick={copy} aria-label={copied ? 'Copied' : 'Copy'} className="grid size-6 place-items-center rounded-md text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-2 hover:text-fg focus-visible:opacity-100">
+      {copied ? <Check className="size-3.5 text-success" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+    </button>
   )
 }
 
-function Pre({ label, children, tone = 'text-fg' }) {
+/** Program text in a terminal-style box: a small label bar, then the text. Empty text shows as a muted note. */
+function Pre({ label, children, tone = 'text-fg', empty = 'Nothing printed' }) {
+  const text = typeof children === 'string' ? children : ''
   return (
-    <div>
-      {label && <p className="mb-1 text-xs font-medium text-fg-muted">{label}</p>}
-      <pre className={`max-h-64 overflow-auto rounded-control border border-line bg-bg p-3 font-mono text-sm whitespace-pre-wrap ${tone}`}>
-        {children || ' '}
-      </pre>
+    <div className="group overflow-hidden rounded-xl border border-line bg-bg">
+      {label && (
+        <div className="flex h-8 items-center justify-between border-b border-line px-3">
+          <span className="text-[11.5px] font-medium text-fg-subtle">{label}</span>
+          <CopyText text={text} />
+        </div>
+      )}
+      {children
+        ? <pre className={`max-h-64 overflow-auto p-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap ${tone}`}>{children}</pre>
+        : <p className="p-3 text-[13px] text-fg-subtle italic">{empty}</p>}
+    </div>
+  )
+}
+
+const STATUS_ICON = { good: CircleCheck, bad: CircleX, warn: TriangleAlert }
+const toneOf = (label) => (['Success', 'Accepted', 'Passed'].includes(label) ? 'good' : ['Time Limit Exceeded', 'Output Limit Exceeded', 'Memory Limit Exceeded'].includes(label) ? 'warn' : 'bad')
+const TONE_TEXT = { good: 'text-success', bad: 'text-danger', warn: 'text-warn' }
+
+/** The result as a headline: icon, status in its colour, and small facts beside it. */
+function StatusLine({ label, children }) {
+  const tone = toneOf(label)
+  const StatusIcon = STATUS_ICON[tone]
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p className={`flex items-center gap-2 text-[15px] font-semibold tracking-tight ${TONE_TEXT[tone]}`}>
+        <StatusIcon className="size-[18px]" aria-hidden="true" />
+        {label === 'Success' ? 'Ran successfully' : label}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+const Fact = ({ icon: FactIcon, children }) => (
+  <span className="inline-flex items-center gap-1 rounded-full bg-inset px-2 py-0.5 font-mono text-[11.5px] text-fg-muted tabular-nums">
+    {FactIcon && <FactIcon className="size-3" aria-hidden="true" />}{children}
+  </span>
+)
+
+/** A friendly empty state for a tab with nothing in it yet. */
+function Empty({ icon: EmptyIcon, title, text }) {
+  return (
+    <div className="grid h-full min-h-32 place-items-center text-center">
+      <div>
+        <span className="mx-auto grid size-10 place-items-center rounded-xl bg-inset text-fg-subtle"><EmptyIcon className="size-5" aria-hidden="true" /></span>
+        <p className="mt-3 text-[13.5px] font-medium text-fg">{title}</p>
+        <p className="mt-0.5 text-[12.5px] text-fg-subtle">{text}</p>
+      </div>
+    </div>
+  )
+}
+
+function Busy({ children }) {
+  return (
+    <div className="grid h-full min-h-32 place-items-center text-center">
+      <div>
+        <Spinner className="mx-auto size-5 text-fg-muted" />
+        <p className="mt-3 text-[13px] text-fg-muted">{children}</p>
+        <SlowHint />
+      </div>
     </div>
   )
 }
@@ -97,25 +142,17 @@ function SlowHint() {
 }
 
 function OutputTab({ running, runError, result, help }) {
-  if (running) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Spinner className="size-4 text-accent-text" /> Compiling and running…
-        <SlowHint />
-      </div>
-    )
-  }
-  if (runError) return <p role="alert" className="text-sm text-danger">{runError}</p>
-  if (!result) return <p className="text-sm text-fg-muted">Click “Run Code” to see your program’s output here.</p>
+  if (running) return <Busy>Compiling and running…</Busy>
+  if (runError) return <p role="alert" className="flex items-center gap-2 text-sm text-danger"><CircleX className="size-4" aria-hidden="true" />{runError}</p>
+  if (!result) return <Empty icon={Play} title="Run your code" text="What your program prints shows up here." />
 
   const failed = result.status !== 'Success'
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Verdict label={result.status} />
-        {result.timeMs != null && <span className="text-xs text-fg-muted">{result.timeMs} ms</span>}
-        {result.exitCode != null && <span className="text-xs text-fg-muted">exit code {result.exitCode}</span>}
-      </div>
+      <StatusLine label={result.status}>
+        {result.timeMs != null && <Fact icon={Clock}>{result.timeMs} ms</Fact>}
+        {result.exitCode != null && result.exitCode !== 0 && <Fact>exit {result.exitCode}</Fact>}
+      </StatusLine>
       {help}
       {result.status === 'Compilation Error' && <Explained output={result.compileOutput} />}
       {result.status === 'Success' && result.compileOutput && <Explained output={result.compileOutput} title="Heads up" />}
@@ -132,16 +169,9 @@ function OutputTab({ running, runError, result, help }) {
 }
 
 function TestsTab({ submitting, submitError, submission, rewardCard, help }) {
-  if (submitting) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Spinner className="size-4 text-accent-text" /> Running your code against the test cases…
-        <SlowHint />
-      </div>
-    )
-  }
-  if (submitError) return <p role="alert" className="text-sm text-danger">{submitError}</p>
-  if (!submission) return <p className="text-sm text-fg-muted">Click “Submit” to check your solution against all test cases.</p>
+  if (submitting) return <Busy>Checking your code against every test case…</Busy>
+  if (submitError) return <p role="alert" className="flex items-center gap-2 text-sm text-danger"><CircleX className="size-4" aria-hidden="true" />{submitError}</p>
+  if (!submission) return <Empty icon={CircleCheck} title="Submit to check your answer" text="Your code runs against every test case, including hidden ones." />
 
   const accepted = submission.status === 'Accepted'
   return (
@@ -149,14 +179,11 @@ function TestsTab({ submitting, submitError, submission, rewardCard, help }) {
       {accepted && <Confetti />}
       {/* When it is accepted the reward card is the headline, so the verdict is not repeated above it. */}
       {!accepted && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Verdict label={submission.status} />
+        <StatusLine label={submission.status}>
           {submission.status !== 'Compilation Error' && (
-            <span className="text-sm text-fg-muted">
-              {submission.passedCount}/{submission.totalCount} test cases passed
-            </span>
+            <span className="text-[13px] text-fg-muted tabular-nums"><span className="font-semibold text-fg">{submission.passedCount}</span>/{submission.totalCount} passed</span>
           )}
-        </div>
+        </StatusLine>
       )}
       {submission.status !== 'Accepted' && help}
       {submission.status === 'Accepted' && (rewardCard ?? (
@@ -201,30 +228,45 @@ function PassedTests({ results }) {
   )
 }
 
+/** Case chips with a tick or cross; the details of the chosen case below. The first failing case opens first. */
 function TestList({ results }) {
+  const firstFail = results.findIndex((r) => !r.passed)
+  const [chosen, setChosen] = useState(firstFail === -1 ? 0 : firstFail)
+  const r = results[Math.min(chosen, results.length - 1)]
+  if (!r) return null
   return (
-      <ul className="space-y-2">
-        {results.map((r) => (
-          <li key={r.index} className="rounded-control border border-line bg-surface">
-            <details open={!r.passed && !r.hidden}>
-              <summary className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm">
-                <span className="font-medium">
-                  Test case {r.index} {r.hidden && <span className="font-normal text-fg-subtle">(hidden)</span>}
-                </span>
-                <Verdict label={r.status} />
-              </summary>
-              {!r.hidden && (
-                <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-3">
-                  <Pre label="Input">{r.input}</Pre>
-                  <Pre label="Expected">{r.expectedOutput}</Pre>
-                  <Pre label="Your output" tone={r.passed ? 'text-success' : 'text-danger'}>{r.actualOutput}</Pre>
-                  {r.stderr && <div className="sm:col-span-3"><Pre label="Error output" tone="text-danger">{r.stderr}</Pre></div>}
-                </div>
-              )}
-            </details>
-          </li>
+    <div className="space-y-3">
+      <div role="tablist" aria-label="Test cases" className="flex flex-wrap gap-1.5">
+        {results.map((c, i) => (
+          <button
+            key={c.index}
+            type="button"
+            role="tab"
+            aria-selected={i === chosen}
+            onClick={() => setChosen(i)}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors ${i === chosen ? 'bg-surface-2 text-fg shadow-[0_0_0_1px_var(--line-strong)]' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`}
+          >
+            <span className={`size-1.5 rounded-full ${c.passed ? 'bg-success' : 'bg-danger'}`} aria-hidden="true" />
+            Case {c.index}{c.hidden && <span className="font-normal text-fg-subtle"> · hidden</span>}
+            <span className="sr-only">{c.passed ? ' passed' : ` ${c.status}`}</span>
+          </button>
         ))}
-      </ul>
+      </div>
+      {r.hidden ? (
+        <p className="rounded-xl border border-line bg-bg px-3 py-3 text-[13px] text-fg-muted">
+          {r.passed ? 'This hidden case passed.' : `This hidden case failed (${r.status}). Its input stays secret, so check edge cases like 0, negative numbers or the largest values.`}
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          <Pre label="Input" empty="No input">{r.input}</Pre>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Pre label="Expected output">{r.expectedOutput}</Pre>
+            <Pre label={r.passed ? 'Your output ✓' : 'Your output ✗'} tone={r.passed ? 'text-success' : 'text-danger'}>{r.actualOutput}</Pre>
+          </div>
+          {r.stderr && <Pre label="Error output" tone="text-danger">{r.stderr}</Pre>}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -308,26 +350,32 @@ export default function ConsolePanel({
   // Small signals on the tabs: how many input lines are waiting, and how the last run ended.
   const inputCount = stdin ? stdin.split('\n').filter((line) => line.trim()).length : 0
   const runTone = run.running ? null : run.runError || (run.result && run.result.status !== 'Success') ? 'bg-danger' : run.result ? 'bg-success' : null
+  const sub = test?.submission
+  const testBadge = sub && !test.submitting && sub.status !== 'Compilation Error' ? `${sub.passedCount}/${sub.totalCount}` : null
+  const testTone = sub && !test.submitting ? (sub.status === 'Accepted' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger') : ''
   return (
     <div className="flex h-full flex-col bg-surface">
-      <div role="tablist" className="flex shrink-0 items-center border-b border-line px-2">
-        <div className="flex min-w-0 flex-1 items-stretch">
+      <div role="tablist" className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {visibleTabs.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`-mb-px inline-flex items-center border-b-2 py-2.5 text-[13px] font-medium transition-colors ${interactive ? 'gap-1.5 px-3' : 'gap-2 px-4'} ${
-                tab === t.id ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                tab === t.id ? 'bg-surface-2 text-fg shadow-[0_0_0_1px_var(--line)]' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
               }`}
             >
               {t.icon && <t.icon className={`size-3.5 ${tab === t.id ? 'text-fg' : 'text-fg-subtle'}`} aria-hidden="true" />}
               {t.label}
-              {interactive && t.id === 'input' && inputCount > 0 && (
+              {t.id === 'input' && inputCount > 0 && (
                 <span className="rounded-full bg-surface-2 px-1.5 font-mono text-[11px] text-fg-muted tabular-nums" aria-label={`${inputCount} ${inputCount === 1 ? 'value' : 'values'} ready`}>{inputCount}</span>
               )}
-              {interactive && t.id === 'output' && runTone && <span className={`size-1.5 rounded-full ${runTone}`} aria-hidden="true" />}
+              {t.id === 'output' && runTone && <span className={`size-1.5 rounded-full ${runTone}`} aria-hidden="true" />}
+              {t.id === 'output' && run.running && <Spinner className="size-3" />}
+              {t.id === 'tests' && test?.submitting && <Spinner className="size-3" />}
+              {t.id === 'tests' && testBadge && <span className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${testTone}`}>{testBadge}</span>}
             </button>
           ))}
         </div>
@@ -344,7 +392,7 @@ export default function ConsolePanel({
           </button>
         )}
       </div>
-      <div ref={bodyRef} className={`min-h-0 flex-1 overflow-auto ${tab === 'terminal' ? '' : 'p-4'}`}>
+      <div ref={bodyRef} className={`min-h-0 flex-1 overflow-auto ${tab === 'terminal' ? '' : 'p-3 sm:p-4'}`}>
         {interactive && tab === 'terminal' && <TerminalTab run={run} events={run.events} sendInput={sendInput} />}
         {tab === 'input' && (
           <div className="flex h-full flex-col">
@@ -354,11 +402,18 @@ export default function ConsolePanel({
                 {inputNotice}
               </p>
             )}
-            <label htmlFor="stdin" className="mb-2 text-[13px] text-fg-subtle">
-              {interactive
-                ? 'Values your program reads (scanf, getchar, …), one per line. They are entered for you as soon as it asks:'
-                : 'Standard input (stdin) given to your program when you click Run Code:'}
-            </label>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label htmlFor="stdin" className="text-[12.5px] text-fg-subtle">
+                {interactive
+                  ? 'Values your program reads (scanf, getchar, …), one per line. They are typed in for you when it asks.'
+                  : 'Input your program reads when you press Run. One value per line.'}
+              </label>
+              {stdin && (
+                <button type="button" onClick={() => setStdin('')} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg">
+                  <Trash2 className="size-3.5" aria-hidden="true" /> Clear
+                </button>
+              )}
+            </div>
             <textarea
               id="stdin"
               ref={stdinRef}
@@ -366,7 +421,7 @@ export default function ConsolePanel({
               onChange={(e) => setStdin(e.target.value)}
               placeholder={interactive ? "e.g.\n5\n10" : "e.g. 5"}
               spellCheck={false}
-              className="min-h-24 w-full flex-1 resize-none rounded-md border border-line bg-bg p-3 font-mono text-sm text-fg outline-none transition-colors hover:border-line-strong focus:border-fg"
+              className="min-h-24 w-full flex-1 resize-none rounded-xl border border-line bg-bg p-3 font-mono text-[13px] leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-subtle hover:border-line-strong focus:border-line-strong"
             />
           </div>
         )}

@@ -1,33 +1,56 @@
 import { useEffect, useState } from 'react'
-import { fetchPresence } from '../api/chat'
+import { reportPresence } from '../api/chat'
 
 const EVERY_MS = 30000
+// Wait this long after a page change before reporting it, so clicking through pages sends one request.
+const SETTLE_MS = 1500
 
-/** Member and online counts for the chat sidebar. Refreshed every 30 s, and not at all while the tab is hidden. */
+// One shared feed for the whole app: the top bar, the dashboard and the chat all read the same data, so
+// the server sees one request every 30 s per tab, not one per component. Hidden tabs send nothing.
+let data = null
+let path = null
+let timer = null
+const listeners = new Set()
+
+async function load() {
+  clearTimeout(timer)
+  if (!listeners.size || document.hidden) return
+  try {
+    data = await reportPresence(path ?? window.location.pathname)
+    listeners.forEach((listener) => listener(data))
+  } catch { /* presence is an extra: keep the last numbers */ }
+  if (listeners.size) timer = setTimeout(load, EVERY_MS)
+}
+
+const onVisibility = () => { if (document.hidden) clearTimeout(timer); else load() }
+
+/** Tells the server which page this tab is on now. Called by the app layout on every route change. */
+export function reportPage(pathname) {
+  if (pathname === path) return
+  const first = path === null
+  path = pathname
+  // The first load already sends the page it opened on.
+  if (first || !listeners.size) return
+  clearTimeout(timer)
+  timer = setTimeout(load, SETTLE_MS)
+}
+
+/** Member and online counts, and who is online doing what. */
 export default function usePresence() {
-  const [data, setData] = useState(null)
-
+  const [state, setState] = useState(data)
   useEffect(() => {
-    let cancelled = false
-    let timer = null
-    const load = async () => {
-      clearTimeout(timer)
-      if (document.hidden) return
-      try {
-        const next = await fetchPresence()
-        if (!cancelled) setData(next)
-      } catch { /* the sidebar is an extra: stay quiet and keep the last numbers */ }
-      if (!cancelled) timer = setTimeout(load, EVERY_MS)
-    }
-    const onVisibility = () => { if (!document.hidden) load(); else clearTimeout(timer) }
-    document.addEventListener('visibilitychange', onVisibility)
-    load()
+    listeners.add(setState)
+    if (listeners.size === 1) {
+      document.addEventListener('visibilitychange', onVisibility)
+      load()
+    } else if (data) setState(data)
     return () => {
-      cancelled = true
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisibility)
+      listeners.delete(setState)
+      if (!listeners.size) {
+        clearTimeout(timer)
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
     }
   }, [])
-
-  return data
+  return state
 }

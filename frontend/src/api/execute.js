@@ -17,5 +17,6 @@ export const fetchSubmissions = (limit) =>
 export const fetchSubmissionPage = ({ page = 1, limit = 15 } = {}) =>
   api.get('/submissions', { params: { page, limit } }).then((r) => r.data)
 
-export const fetchSubmissionActivity = () => api.get('/submissions/activity').then((r) => r.data)
+// The last year of activity, or one calendar year with `year`.
+export const fetchSubmissionActivity = (year) => api.get('/submissions/activity', { params: year ? { year } : {} }).then((r) => r.data)
 

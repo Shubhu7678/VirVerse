@@ -6,6 +6,7 @@ const TABS = [
   { id: 'runner', label: 'Code runner', to: '/admin/runner' },
   { id: 'logs', label: 'Activity log', to: '/admin/logs', tour: 'admin-logs' },
   { id: 'emails', label: 'Emails', to: '/admin/emails', tour: 'admin-emails' },
+  { id: 'contest', label: 'Daily contest', to: '/admin/contest' },
 ]
 
 /** The admin pages share one sidebar item; this switches between them. */

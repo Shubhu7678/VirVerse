@@ -7,6 +7,8 @@ export const sendChat = (text, channel, image) => api.post('/chat', { text, chan
 export const deleteChatMessage = (id) => api.delete(`/chat/${id}`).then((r) => r.data)
 export const muteChatUser = (userId, minutes = 60) => api.post(`/chat/mute/${userId}`, { minutes }).then((r) => r.data)
 export const fetchPresence = () => api.get('/chat/presence').then((r) => r.data)
+// Says which page this tab is on (the server turns it into "Solving …") and returns who is online.
+export const reportPresence = (path) => api.post('/chat/presence', { path }).then((r) => r.data)
 
 // Admin-only. Our server signs the request; the file then goes straight from the browser to Cloudinary.
 export async function uploadChatImage(file) {

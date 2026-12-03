@@ -274,7 +274,13 @@ app.use(express.json({
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 // Load figures for the admin page. Signed like /execute (body "{}"), since they describe the live service.
-app.post('/internal/v1/stats', authenticateRequest, (_req, res) => res.json(localRunnerStats()));
+app.post('/internal/v1/stats', authenticateRequest, async (_req, res, next) => {
+  try {
+    res.json(await localRunnerStats());
+  } catch (error) {
+    next(error);
+  }
+});
 app.post('/internal/v1/execute', authenticateRequest, async (req, res, next) => {
   const controller = new AbortController();
   res.once('close', () => {

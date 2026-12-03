@@ -192,8 +192,11 @@ export async function listSubmissions(req, res) {
 
 export async function listSubmissionActivity(req, res) {
   const now = new Date();
-  const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 371));
-  const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  // ?year=2025 gives that calendar year; without it, the last year up to today.
+  const year = Number(req.query?.year);
+  const byYear = Number.isInteger(year) && year >= 2000 && year <= now.getUTCFullYear();
+  const startDate = byYear ? new Date(Date.UTC(year, 0, 1)) : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 371));
+  const endDate = byYear ? new Date(Date.UTC(year + 1, 0, 1)) : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
   const activity = await Submission.aggregate([
     { $match: { user: req.user._id, createdAt: { $gte: startDate, $lt: endDate } } },
     {
@@ -225,6 +228,7 @@ export async function listSubmissionActivity(req, res) {
 
   res.json({
     asOf: now.toISOString().slice(0, 10),
+    ...(byYear && { year }),
     activity: [...perDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, count]) => ({ date, count })),
   });
 }

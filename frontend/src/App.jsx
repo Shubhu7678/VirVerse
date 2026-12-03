@@ -36,6 +36,8 @@ const Welcome = lazy(() => import('./pages/Welcome'))
 const SharedProfile = lazy(() => import('./pages/SharedProfile'))
 const AdminLogs = lazy(() => import('./pages/admin/Logs'))
 const AdminEmails = lazy(() => import('./pages/admin/Emails'))
+const AdminContest = lazy(() => import('./pages/admin/Contest'))
+const Contest = lazy(() => import('./pages/Contest'))
 const PythonGuideIndex = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideIndex })))
 const PythonGuideLesson = lazy(() => import('./pages/PythonGuide').then((m) => ({ default: m.PythonGuideLesson })))
 
@@ -91,9 +93,11 @@ export default function App() {
                 <Route path="/admin/runner" element={<AdminRunner />} />
                 <Route path="/admin/logs" element={<AdminLogs />} />
                 <Route path="/admin/emails" element={<AdminEmails />} />
+                <Route path="/admin/contest" element={<AdminContest />} />
               </Route>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/contest" element={<Contest />} />
               <Route path="/u/:id" element={<PublicProfile />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/settings/:section?" element={<Settings />} />

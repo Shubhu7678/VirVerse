@@ -47,6 +47,11 @@ const userSchema = new mongoose.Schema(
     lastStreakReminderAt: { type: Date, default: null },
     // Refreshed at most once a minute while the student is using the app.
     lastActiveAt: { type: Date, default: null },
+    // The page they were last on, so others can see what they are learning ("Solving “Sum of an array”").
+    activity: {
+      type: new mongoose.Schema({ path: String, at: Date }, { _id: false }),
+      default: undefined,
+    },
     // Set by an admin; the student can read the chat but not post until this moment passes.
     chatMutedUntil: { type: Date, default: null },
     // Settings the person has chosen. A missing palette means the plain light or dark theme.
@@ -64,6 +69,8 @@ const userSchema = new mongoose.Schema(
     isDemo: { type: Boolean, default: false },
     demoExpiresAt: { type: Date, default: null },
     points: { type: Number, default: 0, min: 0 },
+    // The part of `points` that came from the daily contest (one tenth of each contest score).
+    contestPoints: { type: Number, default: 0, min: 0 },
     level: { type: Number, default: 1, min: 1 },
     completedTaskIds: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
   },
@@ -94,6 +101,7 @@ userSchema.methods.toSafeObject = function () {
     onboarding: this.onboarding?.done ? { language: this.onboarding.language ?? null, dailyGoal: this.onboarding.dailyGoal ?? null } : null,
     tier: tierOf(this),
     points: this.points ?? 0,
+    contestPoints: this.contestPoints ?? 0,
     level: this.level ?? 1,
     isDemo: this.isDemo,
     demoExpiresAt: this.isDemo ? this.demoExpiresAt : null,
